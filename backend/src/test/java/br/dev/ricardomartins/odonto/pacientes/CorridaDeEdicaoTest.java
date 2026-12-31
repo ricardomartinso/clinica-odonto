@@ -81,7 +81,8 @@ class CorridaDeEdicaoTest extends TesteDeIntegracao {
 
             assertThat(resposta.getResponse().getStatus()).isEqualTo(409);
             assertThat((String) JsonPath.read(corpo, "$.detail"))
-                    .isEqualTo("O registro foi alterado por outra pessoa. Recarregue e tente novamente.");
+                    .isEqualTo("O registro foi alterado por outra pessoa. Confira a versão atual e tente novamente.");
+            assertThat(corpo).doesNotContain("\"erros\""); // não é problema de um campo (ex.: CPF)
             assertThat(jdbc.queryForMap("select nome, versao from paciente where id = ?", id))
                     .containsEntry("nome", "Primeira Edição") // a 1ª não foi sobrescrita
                     .containsEntry("versao", 1L);

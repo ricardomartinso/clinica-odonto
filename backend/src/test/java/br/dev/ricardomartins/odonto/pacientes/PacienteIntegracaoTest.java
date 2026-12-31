@@ -95,7 +95,8 @@ class PacienteIntegracaoTest extends TesteDeIntegracao {
 
             cadastrar(pacienteAdulto("Segunda Pessoa", CPF))
                     .andExpect(status().isConflict())
-                    .andExpect(jsonPath("$.detail").value("Já existe um paciente cadastrado com este CPF."));
+                    .andExpect(jsonPath("$.detail").value("Já existe um paciente cadastrado com este CPF."))
+                    .andExpect(jsonPath("$.erros[0].campo").value("cpf"));
         }
 
         @Test

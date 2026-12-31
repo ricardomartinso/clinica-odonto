@@ -43,7 +43,9 @@ class TratadorDeErros extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(ConflitoException.class)
     ProblemDetail conflito(ConflitoException ex) {
-        return problema(HttpStatus.CONFLICT, "Conflito", ex.getMessage());
+        ProblemDetail problema = problema(HttpStatus.CONFLICT, "Conflito", ex.getMessage());
+        problema.setProperty("erros", List.of(new ErroDeCampo(ex.getCampo(), ex.getMessage())));
+        return problema;
     }
 
     @ExceptionHandler(RegraDeNegocioException.class)
@@ -64,7 +66,7 @@ class TratadorDeErros extends ResponseEntityExceptionHandler {
     @ExceptionHandler(ObjectOptimisticLockingFailureException.class)
     ProblemDetail edicaoConcorrente(ObjectOptimisticLockingFailureException ex) {
         return problema(HttpStatus.CONFLICT, "Conflito",
-                "O registro foi alterado por outra pessoa. Recarregue e tente novamente.");
+                "O registro foi alterado por outra pessoa. Confira a versão atual e tente novamente.");
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)
