@@ -29,5 +29,8 @@ exposto a XSS (`localStorage`) ou volta a depender de cookie + CSRF de qualquer 
 - (+) Logout, desativação de usuário e troca de papel têm efeito imediato: cada requisição confere no
   banco se o usuário da sessão continua ativo e com o mesmo papel (uma consulta por chave primária).
 - (+) Nenhum token acessível via JavaScript.
+- (−) As abas de um navegador dividem a sessão. Para uma aba antiga não gravar em nome de quem entrou em
+  outra, o SPA envia o dono da página em `X-Usuario-Id`, e o backend responde `401` se não for o da sessão.
+  O cabeçalho só restringe: sozinho não autentica ninguém.
 - (−) Estado no servidor: sessões em memória se perdem em restart e não escalam horizontalmente.
   Mitigação quando necessário: Spring Session JDBC (mesmo Postgres), uma dependência a mais.

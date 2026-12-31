@@ -160,6 +160,23 @@ class AutenticacaoTest extends TesteDeIntegracao {
         mvc.perform(get("/api/procedimentos").session(sessao)).andExpect(status().isUnauthorized());
     }
 
+    /** Abas do mesmo navegador dividem o cookie: a página aberta por uma pessoa não pode gravar como outra. */
+    @Test
+    void paginaDeOutraContaNaoUsaASessaoAtual() throws Exception {
+        UsuarioAutenticado recepcao = usuarios.recepcao();
+        UsuarioAutenticado dentista = usuarios.dentista();
+        MockHttpSession sessao = entrar(dentista);
+
+        mvc.perform(get("/api/pacientes").session(sessao).header("X-Usuario-Id", recepcao.usuarioId()))
+                .andExpect(status().isUnauthorized())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON));
+
+        // a sessão de quem entrou por último continua valendo
+        assertThat(sessao.isInvalid()).isFalse();
+        mvc.perform(get("/api/pacientes").session(sessao).header("X-Usuario-Id", dentista.usuarioId()))
+                .andExpect(status().isOk());
+    }
+
     private MockHttpSession entrar(UsuarioAutenticado usuario) throws Exception {
         MvcResult login = mvc.perform(post("/api/auth/login").with(Csrf.token())
                         .contentType(MediaType.APPLICATION_JSON)
