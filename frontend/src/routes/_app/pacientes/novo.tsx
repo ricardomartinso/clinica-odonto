@@ -16,7 +16,7 @@ function NovoPaciente() {
     <div className="max-w-3xl space-y-6">
       <h1 className="text-3xl font-semibold">Novo paciente</h1>
       <PacienteForm
-        valoresIniciais={valoresVazios}
+        valores={valoresVazios}
         rotuloEnviar="Cadastrar"
         aoCancelar={() => void navigate({ to: '/pacientes' })}
         aoEnviar={async (dados) => {

@@ -28,6 +28,41 @@ describe('anamnese', () => {
     })
   })
 
+  it('se outro dentista registrar primeiro, junta as respostas em vez de perder as digitadas', async () => {
+    apiFalsa.entrarComo('DENTISTA')
+    const paciente = apiFalsa.adicionarPaciente({ nome: 'Paciente Anamnese' })
+    const { screen, usuario } = renderizarApp(`/pacientes/${paciente.id}/anamnese`)
+    await usuario.type(await screen.findByLabelText('Observações'), 'Relata ansiedade')
+    const diabetes = screen.getByRole('radiogroup', { name: 'Tem diabetes?' })
+    await usuario.click(opcao(diabetes, 'Não'))
+
+    apiFalsa.definirAnamnese(paciente.id, ['ALERGIA', 'DIABETES'], {
+      alergico: true,
+      alergiasDescricao: 'Penicilina',
+      diabetes: true,
+    })
+    await usuario.click(screen.getByRole('button', { name: 'Salvar anamnese' }))
+
+    expect(await screen.findByText('Valor atual: Sim')).toBeInTheDocument()
+    expect(screen.getByLabelText('Alérgico a')).toHaveValue('Penicilina')
+    expect(screen.getByLabelText('Observações')).toHaveValue('Relata ansiedade')
+    expect(opcao(diabetes, 'Não')).toBeChecked()
+
+    await usuario.click(screen.getByRole('button', { name: 'Usar o valor atual de Tem diabetes?' }))
+    await usuario.click(screen.getByRole('button', { name: 'Salvar anamnese' }))
+
+    expect(await screen.findByRole('list', { name: 'Alertas clínicos' })).toHaveTextContent('Diabetes')
+    expect(apiFalsa.recebidos().findLast((r) => r.metodo === 'PUT')).toMatchObject({
+      ifMatch: '"0"',
+      corpo: {
+        alergico: true,
+        alergiasDescricao: 'Penicilina',
+        diabetes: true,
+        observacoes: 'Relata ansiedade',
+      },
+    })
+  })
+
   it('exige descrição quando há alergia', async () => {
     apiFalsa.entrarComo('DENTISTA')
     const paciente = apiFalsa.adicionarPaciente({ nome: 'Paciente Anamnese' })

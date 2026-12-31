@@ -11,6 +11,7 @@ import {
 } from '@/components/ui/dialog'
 import { Field, FieldError, FieldLabel } from '@/components/ui/field'
 import { Textarea } from '@/components/ui/textarea'
+import { mensagemDeErro } from '@/lib/erros-formulario'
 
 interface Props {
   aberto: boolean
@@ -39,7 +40,7 @@ export function MotivoDialog({ aberto, aoMudar, titulo, descricao, rotuloConfirm
       setErro(null)
       aoMudar(false)
     } catch (e) {
-      setErro(e instanceof Error ? e.message : 'Não foi possível concluir a operação.')
+      setErro(mensagemDeErro(e))
     } finally {
       setEnviando(false)
     }

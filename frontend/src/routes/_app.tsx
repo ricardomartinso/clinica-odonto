@@ -3,7 +3,8 @@ import { LogOutIcon } from 'lucide-react'
 import { Marca } from '@/components/Marca'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { consultaUsuarioAtual, useLogout, useUsuarioLogado } from '@/features/auth/api'
+import { consultaUsuarioAtual, useLogout, useSessaoExpirada, useUsuarioLogado } from '@/features/auth/api'
+import { SessaoExpiradaDialog } from '@/features/auth/SessaoExpiradaDialog'
 
 /** Área autenticada: sem sessão, vai para o login e volta para cá depois. */
 export const Route = createFileRoute('/_app')({
@@ -19,6 +20,7 @@ const ROTULO_PAPEL = { DENTISTA: 'Dentista', RECEPCAO: 'Recepção' } as const
 
 function Layout() {
   const usuario = useUsuarioLogado()
+  const sessaoExpirada = useSessaoExpirada()
   const logout = useLogout()
   const navigate = useNavigate()
 
@@ -68,6 +70,7 @@ function Layout() {
       <main className="mx-auto max-w-6xl px-4 py-8">
         <Outlet />
       </main>
+      {sessaoExpirada && <SessaoExpiradaDialog aoTrocarDeConta={sair} />}
     </div>
   )
 }

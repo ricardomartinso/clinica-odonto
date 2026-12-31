@@ -12,6 +12,7 @@ import {
 } from '@/components/ui/dialog'
 import { Field, FieldError, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
+import { mensagemDeErro } from '@/lib/erros-formulario'
 import { hojeIso } from '@/lib/formatos'
 import { useResolverAchado } from './api'
 import { ROTULO_CONDICAO } from './condicoes'
@@ -34,7 +35,7 @@ export function ResolverAchadoDialog({ pacienteId, achado, aoFechar }: Props) {
       toast.success('Achado resolvido.')
       aoFechar()
     } catch (e) {
-      setErro(e instanceof Error ? e.message : 'Não foi possível resolver o achado.')
+      setErro(mensagemDeErro(e))
     }
   }
 

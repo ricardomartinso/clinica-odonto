@@ -57,6 +57,9 @@ export const apiFalsa = {
   entrarComo(papel: Papel) {
     estado.sessao = USUARIOS[papel]
   },
+  expirarSessao() {
+    estado.sessao = null
+  },
   adicionarPaciente(dados: Partial<PacienteResponse> & Pick<PacienteResponse, 'nome'>): PacienteResponse {
     const paciente: PacienteResponse = {
       id: `p-${estado.pacientes.size + 1}`,
@@ -83,10 +86,10 @@ export const apiFalsa = {
     registro.versao++
   },
   paciente: (id: string) => estado.pacientes.get(id)?.dados,
-  definirAnamnese(pacienteId: string, alertas: AlertaClinico[]) {
+  definirAnamnese(pacienteId: string, alertas: AlertaClinico[], respostas: DadosDaAnamnese = {}) {
     estado.anamneses.set(pacienteId, {
       versao: 0,
-      dados: { pacienteId, respostas: {}, alertas, atualizadaEm: '2026-10-01T14:30:00Z' },
+      dados: { pacienteId, respostas, alertas, atualizadaEm: '2026-10-01T14:30:00Z' },
     })
   },
   planejar(pacienteId: string, procedimentoId: string, local: Partial<DadosDoProcedimento> = {}) {
@@ -106,6 +109,14 @@ export const apiFalsa = {
     dados: Partial<DadosDoAchado> & Pick<DadosDoAchado, 'dente' | 'condicao'>,
   ) {
     return criarAchado(pacienteId, { observadoEm: '2026-09-01', ...dados })
+  },
+  editarEvolucaoEmOutraAba(id: string, texto: string) {
+    const registro = estado.evolucoes.get(id)!
+    registro.dados = { ...registro.dados, texto }
+    registro.versao++
+  },
+  cancelarPlanejado(id: string) {
+    estado.procedimentos.set(id, { ...estado.procedimentos.get(id)!, status: 'CANCELADO' })
   },
   procedimento: (id: string) => estado.procedimentos.get(id),
   recebidos: () => estado.recebidos,
@@ -127,6 +138,11 @@ const problema = (status: number, title: string, detail: string, extra: Partial<
     status,
     headers: { 'Content-Type': 'application/problem+json' },
   })
+
+const conflitoDeCpf = () => {
+  const mensagem = 'Já existe um paciente cadastrado com este CPF.'
+  return problema(409, 'Conflito', mensagem, { erros: [{ campo: 'cpf', mensagem }] })
+}
 
 const naoAutenticado = () => problema(401, 'Não autenticado', 'Faça login para continuar.')
 
@@ -159,6 +175,8 @@ function protegido<P>(
       return problema(403, 'Acesso negado', 'Token CSRF ausente ou inválido.')
     }
     if (exigeSessao && !estado.sessao) return naoAutenticado()
+    const usuarioDaPagina = request.headers.get('X-Usuario-Id')
+    if (usuarioDaPagina && usuarioDaPagina !== estado.sessao?.id) return naoAutenticado()
     await registrar(request)
     return handler({ request, params, usuario: estado.sessao! })
   }
@@ -268,7 +286,7 @@ export const handlers = [
     protegido(async ({ request }) => {
       const dados = (await request.json()) as DadosDoPaciente
       if (cpfDuplicado(dados.cpf)) {
-        return problema(409, 'Conflito', 'Já existe um paciente cadastrado com este CPF.')
+        return conflitoDeCpf()
       }
       const paciente = apiFalsa.adicionarPaciente({ ...normalizar(dados) })
       return HttpResponse.json(paciente, {
@@ -296,7 +314,7 @@ export const handlers = [
       if (conflito) return conflito
       const dados = (await request.json()) as DadosDoPaciente
       if (cpfDuplicado(dados.cpf, params.id)) {
-        return problema(409, 'Conflito', 'Já existe um paciente cadastrado com este CPF.')
+        return conflitoDeCpf()
       }
       registro.dados = { ...registro.dados, ...normalizar(dados) }
       registro.versao++

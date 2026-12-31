@@ -1,38 +1,42 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import type { DadosDaAnamnese } from '@/api/tipos'
+import { AvisoDeAlteracoes } from '@/components/AvisoDeAlteracoes'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Field, FieldError, FieldGroup, FieldLabel, FieldLegend, FieldSet } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { Textarea } from '@/components/ui/textarea'
+import { useEdicaoConcorrente } from '@/lib/edicao-concorrente'
 import { aplicarErrosDaApi } from '@/lib/erros-formulario'
 import {
   esquemaAnamnese,
   paraDadosDaAnamnese,
   paraValoresAnamnese,
+  OPCOES,
   PERGUNTAS,
+  ROTULOS_ANAMNESE,
   type ValoresAnamnese,
 } from './anamnese'
 
-const OPCOES = [
-  { valor: 'sim', rotulo: 'Sim' },
-  { valor: 'nao', rotulo: 'Não' },
-  { valor: 'nao_informado', rotulo: 'Não informado' },
-] as const
+const formatarResposta = (_campo: string, valor: string) =>
+  OPCOES.find((o) => o.valor === valor)?.rotulo ?? valor
 
 interface Props {
   respostas: DadosDaAnamnese | null
+  versao: string | null
   aoEnviar: (dados: DadosDaAnamnese) => Promise<unknown>
   aoCancelar: () => void
 }
 
-export function AnamneseForm({ respostas, aoEnviar, aoCancelar }: Props) {
+export function AnamneseForm({ respostas, versao, aoEnviar, aoCancelar }: Props) {
+  const atuais = paraValoresAnamnese(respostas)
   const form = useForm<ValoresAnamnese>({
     resolver: zodResolver(esquemaAnamnese),
-    defaultValues: paraValoresAnamnese(respostas),
+    defaultValues: atuais,
   })
+  const edicao = useEdicaoConcorrente(form, atuais, versao)
   const [alergico, gestante] = useWatch({ control: form.control, name: ['alergico', 'gestante'] })
 
   const enviar = form.handleSubmit(async (valores) => {
@@ -46,12 +50,6 @@ export function AnamneseForm({ respostas, aoEnviar, aoCancelar }: Props) {
 
   return (
     <form onSubmit={enviar} noValidate className="space-y-8">
-      {form.formState.errors.root && (
-        <Alert variant="destructive">
-          <AlertDescription>{form.formState.errors.root.message}</AlertDescription>
-        </Alert>
-      )}
-
       <FieldSet>
         <FieldLegend>Questionário</FieldLegend>
         <FieldGroup className="divide-y">
@@ -91,7 +89,7 @@ export function AnamneseForm({ respostas, aoEnviar, aoCancelar }: Props) {
               name="alergiasDescricao"
               render={({ field, fieldState }) => (
                 <Field data-invalid={fieldState.invalid}>
-                  <FieldLabel htmlFor="alergiasDescricao">Alérgico a</FieldLabel>
+                  <FieldLabel htmlFor="alergiasDescricao">{ROTULOS_ANAMNESE.alergiasDescricao}</FieldLabel>
                   <Input id="alergiasDescricao" aria-invalid={fieldState.invalid} {...field} />
                   <FieldError errors={[fieldState.error]} />
                 </Field>
@@ -104,7 +102,7 @@ export function AnamneseForm({ respostas, aoEnviar, aoCancelar }: Props) {
               name="semanasGestacao"
               render={({ field, fieldState }) => (
                 <Field data-invalid={fieldState.invalid}>
-                  <FieldLabel htmlFor="semanasGestacao">Semanas de gestação</FieldLabel>
+                  <FieldLabel htmlFor="semanasGestacao">{ROTULOS_ANAMNESE.semanasGestacao}</FieldLabel>
                   <Input
                     id="semanasGestacao"
                     type="number"
@@ -129,9 +127,7 @@ export function AnamneseForm({ respostas, aoEnviar, aoCancelar }: Props) {
             name={campo}
             render={({ field, fieldState }) => (
               <Field data-invalid={fieldState.invalid}>
-                <FieldLabel htmlFor={campo}>
-                  {campo === 'medicamentosEmUso' ? 'Medicamentos em uso' : 'Observações'}
-                </FieldLabel>
+                <FieldLabel htmlFor={campo}>{ROTULOS_ANAMNESE[campo]}</FieldLabel>
                 <Textarea id={campo} rows={3} aria-invalid={fieldState.invalid} {...field} />
                 <FieldError errors={[fieldState.error]} />
               </Field>
@@ -139,6 +135,14 @@ export function AnamneseForm({ respostas, aoEnviar, aoCancelar }: Props) {
           />
         ))}
       </FieldGroup>
+
+      {form.formState.errors.root && (
+        <Alert variant="destructive">
+          <AlertDescription>{form.formState.errors.root.message}</AlertDescription>
+        </Alert>
+      )}
+
+      <AvisoDeAlteracoes edicao={edicao} rotulos={ROTULOS_ANAMNESE} formatar={formatarResposta} />
 
       <div className="flex justify-end gap-2">
         <Button type="button" variant="outline" onClick={aoCancelar}>

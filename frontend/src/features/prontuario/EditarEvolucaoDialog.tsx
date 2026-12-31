@@ -2,8 +2,8 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useQuery } from '@tanstack/react-query'
 import { Controller, useForm } from 'react-hook-form'
 import { toast } from 'sonner'
-import { ehErroDaApi } from '@/api/cliente'
 import type { Evolucao } from '@/api/tipos'
+import { AvisoDeAlteracoes } from '@/components/AvisoDeAlteracoes'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import {
@@ -18,9 +18,13 @@ import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
+import { useEdicaoConcorrente } from '@/lib/edicao-concorrente'
 import { aplicarErrosDaApi } from '@/lib/erros-formulario'
+import { formatarData } from '@/lib/formatos'
 import { consultaEvolucao, useEditarEvolucao } from './api'
 import { esquemaEvolucao } from './evolucao'
+
+const ROTULOS = { dataAtendimento: 'Data do atendimento', texto: 'Evolução' }
 
 interface Props {
   pacienteId: string
@@ -42,7 +46,6 @@ export function EditarEvolucaoDialog({ pacienteId, evolucaoId, aberto, aoMudar }
         </DialogHeader>
         {consulta.data ? (
           <Formulario
-            key={consulta.data.etag}
             pacienteId={pacienteId}
             evolucao={consulta.data.dados}
             etag={consulta.data.etag}
@@ -68,10 +71,12 @@ function Formulario({
   aoConcluir: () => void
 }) {
   const editar = useEditarEvolucao(pacienteId)
+  const atuais = { dataAtendimento: evolucao.dataAtendimento, texto: evolucao.texto }
   const form = useForm({
     resolver: zodResolver(esquemaEvolucao),
-    defaultValues: { dataAtendimento: evolucao.dataAtendimento, texto: evolucao.texto },
+    defaultValues: atuais,
   })
+  const conciliacao = useEdicaoConcorrente(form, atuais, etag)
 
   const salvar = form.handleSubmit(async (edicao) => {
     try {
@@ -79,12 +84,6 @@ function Formulario({
       toast.success('Evolução atualizada.')
       aoConcluir()
     } catch (erro) {
-      if (ehErroDaApi(erro, 412)) {
-        toast.warning(
-          'A evolução foi alterada em outra sessão. O texto atual foi carregado: revise e salve novamente.',
-        )
-        return
-      }
       const mensagem = aplicarErrosDaApi(erro, form.setError)
       if (mensagem) form.setError('root', { message: mensagem })
     }
@@ -92,11 +91,6 @@ function Formulario({
 
   return (
     <form onSubmit={salvar} noValidate className="space-y-4">
-      {form.formState.errors.root && (
-        <Alert variant="destructive">
-          <AlertDescription>{form.formState.errors.root.message}</AlertDescription>
-        </Alert>
-      )}
       <FieldGroup>
         <Controller
           control={form.control}
@@ -121,6 +115,16 @@ function Formulario({
           )}
         />
       </FieldGroup>
+      {form.formState.errors.root && (
+        <Alert variant="destructive">
+          <AlertDescription>{form.formState.errors.root.message}</AlertDescription>
+        </Alert>
+      )}
+      <AvisoDeAlteracoes
+        edicao={conciliacao}
+        rotulos={ROTULOS}
+        formatar={(campo, valor) => (campo === 'dataAtendimento' ? formatarData(valor) : valor)}
+      />
       <DialogFooter>
         <Button type="submit" disabled={form.formState.isSubmitting}>
           Salvar alterações

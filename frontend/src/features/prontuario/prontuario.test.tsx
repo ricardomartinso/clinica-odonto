@@ -1,6 +1,6 @@
 import { waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it } from 'vitest'
-import type { PacienteResponse, UsuarioLogado } from '@/api/tipos'
+import type { PacienteResponse, ProcedimentoClinico, UsuarioLogado } from '@/api/tipos'
 import { apiFalsa } from '@/test/api-falsa'
 import { renderizarApp } from '@/test/renderizar'
 
@@ -202,6 +202,21 @@ describe('procedimento não planejado em edição', () => {
   const envios = () =>
     apiFalsa.recebidos().filter((r) => r.metodo === 'POST' && r.caminho.endsWith('/evolucoes'))
 
+  it('planejado marcado que saiu do plano é avisado e não impede salvar o texto', async () => {
+    const planejado = apiFalsa.planejar(paciente.id, 'c-profilaxia') as ProcedimentoClinico
+    const { screen, usuario } = renderizarApp(`/pacientes/${paciente.id}/atendimento`)
+    await usuario.type(await screen.findByLabelText('Evolução'), 'Consulta de rotina.')
+    await usuario.click(screen.getByRole('checkbox', { name: /Profilaxia/ }))
+
+    apiFalsa.cancelarPlanejado(planejado.id)
+    await usuario.click(screen.getByRole('button', { name: 'Registrar atendimento' }))
+
+    expect(await screen.findByText(/saiu do plano/)).toBeInTheDocument()
+    expect(screen.getByLabelText('Evolução')).toHaveValue('Consulta de rotina.')
+    await usuario.click(screen.getByRole('button', { name: 'Registrar atendimento' }))
+    expect(await screen.findByText('Consulta de rotina.')).toBeInTheDocument()
+  })
+
   it('não registra o atendimento descartando em silêncio um procedimento ainda não incluído', async () => {
     const renderizado = renderizarApp(`/pacientes/${paciente.id}/atendimento`)
     const { screen, usuario } = renderizado
@@ -259,6 +274,24 @@ describe('evoluções', () => {
     expect(versoes).toHaveTextContent('Criação')
     expect(versoes).toHaveTextContent('Texto original.')
     expect(versoes).toHaveTextContent('Edição')
+  })
+
+  it('editada em outra aba: mantém o texto digitado e mostra o atual', async () => {
+    const evolucao = apiFalsa.registrarEvolucao(paciente.id, 'Texto original.')
+    const { screen, usuario } = renderizarApp(prontuario())
+    await usuario.click(await screen.findByRole('button', { name: 'Editar' }))
+    const texto = await screen.findByLabelText('Evolução')
+    await usuario.type(texto, ' Com complemento.')
+
+    apiFalsa.editarEvolucaoEmOutraAba(evolucao.id, 'Texto da outra aba.')
+    await usuario.click(screen.getByRole('button', { name: 'Salvar alterações' }))
+
+    expect(await screen.findByText('Valor atual: Texto da outra aba.')).toBeInTheDocument()
+    expect(texto).toHaveValue('Texto original. Com complemento.')
+
+    await usuario.click(screen.getByRole('button', { name: 'Salvar alterações' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(await screen.findByText('Texto original. Com complemento.')).toBeInTheDocument()
   })
 
   it('anular exige motivo e mantém a evolução visível, marcada como anulada', async () => {

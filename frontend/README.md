@@ -29,8 +29,12 @@ src/
   o contrato mudar sem regenerar.
 - **Mesma origem**: em dev o Vite faz proxy de `/api`; no Docker, o nginx. Sessão por cookie e CSRF
   funcionam sem CORS.
-- **Concorrência**: a versão (ETag) lida é enviada no `If-Match`. Em conflito (412), a tela recarrega
-  os dados atuais e avisa o usuário, sem sobrescrever a alteração de outra pessoa.
+- **Concorrência**: a versão (ETag) lida é enviada no `If-Match`. Se o registro mudar durante a edição (412
+  ao salvar ou atualização em segundo plano), `useEdicaoConcorrente` mantém o que foi digitado, inclui o que
+  só a outra pessoa alterou e lista os campos alterados pelos dois. Não use a versão como `key` do
+  formulário: isso o recria e apaga o texto.
+- **Sessão expirada**: um 401 pede a senha por cima da página, sem desmontá-la. Nada do que foi digitado vai
+  para o armazenamento do navegador, porque são dados de saúde: recarregar ou fechar a aba ainda descarta.
 - **Cores**: verde de campo cirúrgico na identidade. Vermelho (a fazer) e azul (feito) são reservados ao
   odontograma, pela convenção clínica; os tokens ficam em `src/index.css`. Títulos em Gabarito, texto em
   Hanken Grotesk.

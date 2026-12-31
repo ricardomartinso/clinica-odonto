@@ -1,20 +1,23 @@
-import { QueryCache, QueryClient } from '@tanstack/react-query'
+import { MutationCache, QueryCache, QueryClient } from '@tanstack/react-query'
 import { createRouter, type RouterHistory } from '@tanstack/react-router'
 import { ehErroDaApi } from '@/api/cliente'
+import { marcarSessaoExpirada } from '@/features/auth/api'
 import { routeTree } from './routeTree.gen'
 
 /**
- * Cria QueryClient e Router juntos: uma resposta 401 em qualquer consulta (sessão expirada) limpa o
- * cache e leva ao login, preservando a página atual para voltar depois.
+ * Cria QueryClient e Router juntos. Uma resposta 401 em qualquer consulta ou gravação (sessão expirada)
+ * pede a senha por cima da página, sem desmontá-la: sair dela perderia o que estava sendo digitado.
  */
 export function criarApp(history?: RouterHistory) {
   const queryClient: QueryClient = new QueryClient({
     queryCache: new QueryCache({
       onError: (erro) => {
-        if (ehErroDaApi(erro, 401)) {
-          queryClient.clear()
-          void router.navigate({ to: '/login', search: { redirect: router.state.location.href } })
-        }
+        if (ehErroDaApi(erro, 401)) marcarSessaoExpirada(queryClient)
+      },
+    }),
+    mutationCache: new MutationCache({
+      onError: (erro, _variaveis, _resultado, mutacao) => {
+        if (ehErroDaApi(erro, 401) && !mutacao.meta?.ignorarSessaoExpirada) marcarSessaoExpirada(queryClient)
       },
     }),
     defaultOptions: {

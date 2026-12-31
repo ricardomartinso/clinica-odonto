@@ -53,6 +53,9 @@ function RegistrarAtendimento() {
     navigate({ to: '/pacientes/$pacienteId', params: { pacienteId }, search: { aba: 'prontuario' } })
 
   const [realizados, setRealizados] = useState<string[]>([])
+  // Outra pessoa pode cancelar ou realizar um planejado já marcado aqui; mantê-lo impediria de salvar.
+  const aindaPlanejados = realizados.filter((id) => planejados.some((p) => p.id === id))
+  const sairamDoPlano = realizados.length - aindaPlanejados.length
   const [naoPlanejados, setNaoPlanejados] = useState<NaoPlanejado[]>([])
   const [incluindo, setIncluindo] = useState(false)
   const [avisoInclusao, setAvisoInclusao] = useState(false)
@@ -69,7 +72,7 @@ function RegistrarAtendimento() {
     try {
       await registrar.mutateAsync({
         ...evolucao,
-        procedimentosRealizados: realizados,
+        procedimentosRealizados: aindaPlanejados,
         novosProcedimentos: naoPlanejados.map((n) => n.dados),
       })
       toast.success('Atendimento registrado.')
@@ -98,12 +101,6 @@ function RegistrarAtendimento() {
           <NomeDoPaciente nome={paciente.dados.nome} nomeSocial={paciente.dados.nomeSocial} />
         </p>
       </div>
-
-      {form.formState.errors.root && (
-        <Alert variant="destructive">
-          <AlertDescription>{form.formState.errors.root.message}</AlertDescription>
-        </Alert>
-      )}
 
       <FieldGroup>
         <Controller
@@ -144,6 +141,15 @@ function RegistrarAtendimento() {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
+          {sairamDoPlano > 0 && (
+            <Alert className="border-atencao/40">
+              <AlertDescription className="text-atencao">
+                {sairamDoPlano === 1
+                  ? 'Um procedimento que você marcou saiu do plano (cancelado ou realizado em outro registro) e não será incluído neste atendimento.'
+                  : `${sairamDoPlano} procedimentos que você marcou saíram do plano (cancelados ou realizados em outro registro) e não serão incluídos neste atendimento.`}
+              </AlertDescription>
+            </Alert>
+          )}
           {planejados.length > 0 ? (
             <ul aria-label="Procedimentos planejados" className="space-y-2">
               {planejados.map((p) => (
@@ -217,6 +223,12 @@ function RegistrarAtendimento() {
           )}
         </CardContent>
       </Card>
+
+      {form.formState.errors.root && (
+        <Alert variant="destructive">
+          <AlertDescription>{form.formState.errors.root.message}</AlertDescription>
+        </Alert>
+      )}
 
       <div className="flex justify-end gap-2">
         <Button type="button" variant="outline" onClick={() => void voltar()}>

@@ -27,6 +27,16 @@ interface Opcoes {
 const CSRF_COOKIE = 'XSRF-TOKEN'
 const CSRF_HEADER = 'X-XSRF-TOKEN'
 
+let usuarioDaPagina: string | null = null
+
+/**
+ * Quem está usando esta página. As abas dividem o cookie de sessão: se outra pessoa entrar em outra aba, o
+ * backend responde 401 aqui em vez de gravar em nome dela.
+ */
+export function identificarPagina(usuarioId: string | null) {
+  usuarioDaPagina = usuarioId
+}
+
 function lerCookie(nome: string): string | null {
   const par = document.cookie.split('; ').find((c) => c.startsWith(`${nome}=`))
   return par ? decodeURIComponent(par.slice(nome.length + 1)) : null
@@ -52,6 +62,8 @@ export async function requisitar<T>(caminho: string, opcoes: Opcoes = {}): Promi
   const method = opcoes.method ?? 'GET'
   const headers = new Headers({ Accept: 'application/json' })
   if (opcoes.corpo !== undefined) headers.set('Content-Type', 'application/json')
+  // As rotas de autenticação tratam da sessão atual, seja de quem for.
+  if (usuarioDaPagina && !caminho.startsWith('/api/auth/')) headers.set('X-Usuario-Id', usuarioDaPagina)
   if (opcoes.ifMatch) headers.set('If-Match', opcoes.ifMatch)
   if (method !== 'GET') {
     const token = await tokenCsrf()
