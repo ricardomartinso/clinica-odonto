@@ -3,6 +3,8 @@
 services:
   postgres:
     image: postgres:17-alpine
+    # terse: sem a linha DETAIL, que traz os valores rejeitados (ex.: CPF duplicado) para o log.
+    command: ["postgres", "-c", "log_error_verbosity=terse"]
     environment:
       POSTGRES_DB: clinica
       POSTGRES_USER: clinica
