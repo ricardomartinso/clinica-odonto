@@ -18,7 +18,12 @@ export function ProntuarioDoPaciente({ pacienteId, ativo }: { pacienteId: string
           {anamnese.data === null && (
             <p className="text-sm text-amber-700">Anamnese não registrada: confira o histórico de saúde.</p>
           )}
-          {anamnese.data && <AlertasClinicos alertas={anamnese.data.dados.alertas} />}
+          {anamnese.isError && (
+            <p role="alert" className="text-sm text-destructive">
+              Não foi possível carregar os alertas clínicos. Recarregue a página antes de atender.
+            </p>
+          )}
+          {anamnese.data && <AlertasClinicos anamnese={anamnese.data.dados} />}
         </div>
         {ativo && (
           <Button asChild>
