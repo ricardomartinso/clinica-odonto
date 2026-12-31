@@ -13,6 +13,10 @@ export default defineConfig({
     // Mesma origem que em produção (nginx): o cookie de sessão e o CSRF funcionam sem CORS.
     proxy: { '/api': 'http://localhost:8080' },
   },
+  build: {
+    // Fontes pequenas virariam data: URLs, que a CSP do nginx bloqueia.
+    assetsInlineLimit: (arquivo) => (arquivo.endsWith('.woff2') ? false : undefined),
+  },
   test: {
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],

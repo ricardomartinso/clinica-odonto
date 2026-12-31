@@ -93,7 +93,7 @@ function RegistrarAtendimento() {
   return (
     <form onSubmit={enviar} noValidate className="max-w-3xl space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold">Registrar atendimento</h1>
+        <h1 className="text-3xl font-semibold">Registrar atendimento</h1>
         <p className="text-muted-foreground">
           <NomeDoPaciente nome={paciente.dados.nome} nomeSocial={paciente.dados.nomeSocial} />
         </p>

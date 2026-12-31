@@ -1,5 +1,6 @@
 import { createFileRoute, Link, Outlet, redirect, useNavigate } from '@tanstack/react-router'
 import { LogOutIcon } from 'lucide-react'
+import { Marca } from '@/components/Marca'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { consultaUsuarioAtual, useLogout, useUsuarioLogado } from '@/features/auth/api'
@@ -28,27 +29,43 @@ function Layout() {
 
   return (
     <div className="min-h-svh">
-      <header className="border-b">
-        <div className="mx-auto flex h-14 max-w-6xl items-center gap-6 px-4">
-          <Link to="/pacientes" className="font-semibold">
+      <header className="bg-campo text-white">
+        <div className="mx-auto flex h-16 max-w-6xl items-center gap-4 px-4 sm:gap-6">
+          <Link
+            to="/pacientes"
+            className="flex items-center gap-2.5 font-heading text-lg font-semibold whitespace-nowrap"
+          >
+            <Marca className="size-7" />
             Clínica Odonto
           </Link>
-          <nav className="flex gap-4 text-sm text-muted-foreground">
-            <Link to="/pacientes" activeProps={{ className: 'text-foreground font-medium' }}>
+          <nav className="flex gap-4 text-sm text-white/75">
+            <Link
+              to="/pacientes"
+              className="border-b-2 border-transparent py-1 hover:text-white"
+              activeProps={{ className: 'border-gengiva! text-white font-medium' }}
+            >
               Pacientes
             </Link>
           </nav>
           <div className="ml-auto flex items-center gap-3 text-sm">
             <span className="hidden sm:inline">{usuario.nome}</span>
-            <Badge variant="secondary">{ROTULO_PAPEL[usuario.papel]}</Badge>
-            <Button variant="ghost" size="sm" onClick={sair} disabled={logout.isPending}>
+            <Badge className="hidden bg-white/15 text-white sm:inline-flex">
+              {ROTULO_PAPEL[usuario.papel]}
+            </Badge>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="hover:bg-white/15 hover:text-white focus-visible:ring-white/60"
+              onClick={sair}
+              disabled={logout.isPending}
+            >
               <LogOutIcon />
               Sair
             </Button>
           </div>
         </div>
       </header>
-      <main className="mx-auto max-w-6xl px-4 py-6">
+      <main className="mx-auto max-w-6xl px-4 py-8">
         <Outlet />
       </main>
     </div>
