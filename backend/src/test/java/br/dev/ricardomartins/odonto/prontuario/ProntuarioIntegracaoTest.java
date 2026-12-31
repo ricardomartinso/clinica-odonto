@@ -289,6 +289,20 @@ class ProntuarioIntegracaoTest extends TesteDeIntegracao {
         }
 
         @Test
+        void corrigirADataDaEvolucaoCorrigeADosProcedimentosRealizados() throws Exception {
+            String anuladoId = JsonPath.read(registrarProcedimentoAnulado(), "$.id");
+            String ontem = HOJE_NA_CLINICA.minusDays(1).toString();
+
+            editar(dentista, "\"0\"", "Exodontia do 48.", ontem)
+                    .andExpect(status().isOk())
+                    .andExpect(header().string(HttpHeaders.ETAG, "\"1\""))
+                    .andExpect(jsonPath("$.dataAtendimento").value(ontem));
+
+            assertThat(realizadoEm(procedimentoId)).isEqualTo(ontem);
+            assertThat(realizadoEm(anuladoId)).isEqualTo(HOJE);
+        }
+
+        @Test
         void outroDentistaNaoEditaNemAnula() throws Exception {
             editar(outraDentista, "\"0\"", "Tentativa")
                     .andExpect(status().isForbidden())
@@ -327,14 +341,36 @@ class ProntuarioIntegracaoTest extends TesteDeIntegracao {
                     .andExpect(status().isNotFound());
         }
 
+        /** Refaz o atendimento com dois procedimentos e anula um deles; devolve o corpo do anulado. */
+        private String registrarProcedimentoAnulado() throws Exception {
+            procedimentoId = idDe(planejar(procedimento(EXODONTIA, "48", null, null)));
+            String errado = idDe(planejar(procedimento(EXODONTIA, "38", null, null)));
+            evolucaoId = idDe(registrar(atendimento("Exodontia do 48.",
+                    "[\"" + procedimentoId + "\", \"" + errado + "\"]", "[]")));
+            return enviar(post("/api/pacientes/{p}/procedimentos/{id}/anular", pacienteId, errado), dentista,
+                    "{\"motivo\": \"Dente errado\"}")
+                    .andExpect(status().isOk())
+                    .andReturn().getResponse().getContentAsString();
+        }
+
+        private String realizadoEm(String id) {
+            return jdbc.queryForObject("select realizado_em::text from procedimento_clinico where id = ?::uuid",
+                    String.class, id);
+        }
+
         private ResultActions editar(UsuarioAutenticado usuario, String ifMatch, String texto) throws Exception {
+            return editar(usuario, ifMatch, texto, HOJE);
+        }
+
+        private ResultActions editar(UsuarioAutenticado usuario, String ifMatch, String texto, String data)
+                throws Exception {
             MockHttpServletRequestBuilder requisicao = put("/api/pacientes/{p}/evolucoes/{id}", pacienteId, evolucaoId);
             if (ifMatch != null) {
                 requisicao.header(HttpHeaders.IF_MATCH, ifMatch);
             }
             return enviar(requisicao, usuario, """
                     {"dataAtendimento": "%s", "texto": "%s"}
-                    """.formatted(HOJE, texto));
+                    """.formatted(data, texto));
         }
 
         private ResultActions anular(UsuarioAutenticado usuario, String motivo) throws Exception {

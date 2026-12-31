@@ -68,6 +68,8 @@ sextante ⚑ (hoje: 21 procedimentos comuns, sem códigos TUSS).
 
 - Editável e anulável apenas pelo autor ⚑, sem prazo; cada versão fica no Envers e é exposta em
   `GET …/evolucoes/{id}/historico`. Sem exclusão.
+- Corrigir `data_atendimento` corrige junto o `realizado_em` dos procedimentos realizados nela; os
+  anulados ficam como estavam.
 
 **ProcedimentoClinico** (auditado): `id`, `paciente_id`, `procedimento_id`, `dente?`, `faces`,
 `arcada?`, `status`, `observacao?`, `evolucao_id?`, `realizado_em?`, `realizado_por?`, `motivo?`.
