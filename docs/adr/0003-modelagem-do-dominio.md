@@ -96,16 +96,34 @@ decíduos 51–85 (quadrantes 5–8, posições 1–5) ⚑. CHECK no banco.
 posterior → O; superior → P, inferior → L. Cinco faces canônicas impedem estados inválidos
 (ex.: "incisal em molar").
 
-**Achado** (auditado): `id`, `paciente_id`, `dente`, `faces`, `tipo` (CARIE, RESTAURACAO, AUSENTE,
-COROA, IMPLANTE, ENDODONTIA, FRATURA, SELANTE, ...), `observado_em`, `registrado_por`,
-`resolvido_em?`, `procedimento_id?`.
+**CondicaoDental** (enum, `shared`): `CARIE`, `FRATURA`, `RESTAURACAO`, `SELANTE`, `ENDODONTIA`, `COROA`,
+`IMPLANTE`, `AUSENTE`. É o que se observa num dente e também o que um procedimento deixa nele: o catálogo
+tem `resultado?` (exodontia → `AUSENTE`; radiografia → nulo, não muda o desenho).
 
-- `AUSENTE` não tem faces e impede planejar procedimento de `FACE` naquele dente.
-- Ao receber `ProcedimentoRealizado`, resolve o achado vinculado.
+**Achado** (auditado): `id`, `paciente_id`, `dente`, `condicao`, `faces`, `observacao?`, `observado_em`,
+`registrado_por`, `tratamento_id?`, `resolvido_em?`, `anulado_em?`, `anulado_por?`, `motivo_anulacao?`.
+
+- Só `CARIE` e `RESTAURACAO` têm faces (ao menos uma).
+- `AUSENTE` impede planejar procedimento de `FACE` naquele dente, assim como uma exodontia realizada.
+- Qualquer dentista pode resolver ou anular um achado ⚑: o odontograma é do paciente, não do autor.
 
 **Odontograma** é uma projeção, não uma entidade: por dente, achados ativos + procedimentos
-planejados (vermelho) + realizados (azul). Uma única fonte de verdade; o estado em uma data passada
-sai de `observado_em`/`resolvido_em`.
+planejados (vermelho) + realizados (azul). Uma única fonte de verdade.
+
+- A perda do dente encobre o que foi registrado nele antes dela. Um implante na mesma data ou depois
+  desfaz a ausência.
+
+Decisões (2026-12-31):
+
+1. **A resolução pelo tratamento é derivada, não copiada.** O achado guarda só o vínculo
+   (`tratamento_id`) e some quando o procedimento está `REALIZADO`. Substitui a ideia inicial de um
+   evento `ProcedimentoRealizado` gravar `resolvido_em`: anular ou corrigir a evolução já se reflete no
+   odontograma, sem data divergente para sincronizar. `resolvido_em` fica para o que foi resolvido sem
+   procedimento vinculado (ex.: tratado em outra clínica).
+2. **O vínculo é explícito.** Uma restauração feita sem partir do achado não o resolve sozinha: o
+   sistema não deduz que ela tratou aquela lesão.
+3. **`odontograma` depende de `prontuario`, nunca o contrário.** A regra do dente ausente chega ao
+   prontuário por uma interface dele (`SituacaoDosDentes`), implementada pelo odontograma.
 
 ## Permissões
 

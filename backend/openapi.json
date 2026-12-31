@@ -1,6 +1,42 @@
 {
   "components" : {
     "schemas" : {
+      "AchadoResponse" : {
+        "properties" : {
+          "condicao" : {
+            "enum" : [ "CARIE", "FRATURA", "RESTAURACAO", "SELANTE", "ENDODONTIA", "COROA", "IMPLANTE", "AUSENTE" ],
+            "type" : "string"
+          },
+          "dente" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "faces" : {
+            "items" : {
+              "enum" : [ "M", "D", "O_I", "V", "L_P" ],
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "observacao" : {
+            "type" : [ "string", "null" ]
+          },
+          "observadoEm" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "tratamentoPlanejadoId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "condicao", "dente", "faces", "id", "observacao", "observadoEm", "tratamentoPlanejadoId" ],
+        "type" : "object"
+      },
       "AnamneseResponse" : {
         "properties" : {
           "alertas" : {
@@ -108,6 +144,37 @@
             "type" : [ "boolean", "null" ]
           }
         },
+        "type" : "object"
+      },
+      "DadosDoAchado" : {
+        "properties" : {
+          "condicao" : {
+            "enum" : [ "CARIE", "FRATURA", "RESTAURACAO", "SELANTE", "ENDODONTIA", "COROA", "IMPLANTE", "AUSENTE" ],
+            "type" : "string"
+          },
+          "dente" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "faces" : {
+            "items" : {
+              "enum" : [ "M", "D", "O_I", "V", "L_P" ],
+              "type" : "string"
+            },
+            "type" : [ "array", "null" ],
+            "uniqueItems" : true
+          },
+          "observacao" : {
+            "maxLength" : 500,
+            "minLength" : 0,
+            "type" : [ "string", "null" ]
+          },
+          "observadoEm" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        },
+        "required" : [ "condicao", "dente", "observadoEm" ],
         "type" : "object"
       },
       "DadosDoPaciente" : {
@@ -256,6 +323,37 @@
         "required" : [ "nome", "telefone" ],
         "type" : "object"
       },
+      "DenteNoOdontograma" : {
+        "properties" : {
+          "achados" : {
+            "items" : {
+              "$ref" : "#/components/schemas/AchadoResponse"
+            },
+            "type" : "array"
+          },
+          "ausente" : {
+            "type" : "boolean"
+          },
+          "dente" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "planejados" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ProcedimentoClinicoResponse"
+            },
+            "type" : "array"
+          },
+          "realizados" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ProcedimentoClinicoResponse"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "achados", "ausente", "dente", "planejados", "realizados" ],
+        "type" : "object"
+      },
       "EdicaoDeEvolucao" : {
         "properties" : {
           "dataAtendimento" : {
@@ -335,6 +433,18 @@
           }
         },
         "required" : [ "email", "senha" ],
+        "type" : "object"
+      },
+      "OdontogramaResponse" : {
+        "properties" : {
+          "dentes" : {
+            "items" : {
+              "$ref" : "#/components/schemas/DenteNoOdontograma"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "dentes" ],
         "type" : "object"
       },
       "PacienteResponse" : {
@@ -551,9 +661,13 @@
           },
           "nome" : {
             "type" : "string"
+          },
+          "resultado" : {
+            "enum" : [ "CARIE", "FRATURA", "RESTAURACAO", "SELANTE", "ENDODONTIA", "COROA", "IMPLANTE", "AUSENTE" ],
+            "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "abrangencia", "id", "nome" ],
+        "required" : [ "abrangencia", "id", "nome", "resultado" ],
         "type" : "object"
       },
       "RegistroDeAtendimento" : {
@@ -582,6 +696,16 @@
           }
         },
         "required" : [ "dataAtendimento", "texto" ],
+        "type" : "object"
+      },
+      "ResolucaoDeAchado" : {
+        "properties" : {
+          "resolvidoEm" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        },
+        "required" : [ "resolvidoEm" ],
         "type" : "object"
       },
       "UsuarioLogadoResponse" : {
@@ -1195,6 +1319,191 @@
           }
         },
         "tags" : [ "evolucao-controller" ]
+      }
+    },
+    "/api/pacientes/{pacienteId}/odontograma" : {
+      "get" : {
+        "operationId" : "odontograma",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "pacienteId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OdontogramaResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "odontograma-controller" ]
+      }
+    },
+    "/api/pacientes/{pacienteId}/odontograma/achados" : {
+      "post" : {
+        "operationId" : "registrarAchado",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "pacienteId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DadosDoAchado"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AchadoResponse"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "odontograma-controller" ]
+      }
+    },
+    "/api/pacientes/{pacienteId}/odontograma/achados/{id}/anular" : {
+      "post" : {
+        "operationId" : "anularAchado",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "pacienteId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/Justificativa"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "odontograma-controller" ]
+      }
+    },
+    "/api/pacientes/{pacienteId}/odontograma/achados/{id}/resolver" : {
+      "post" : {
+        "operationId" : "resolverAchado",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "pacienteId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ResolucaoDeAchado"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "odontograma-controller" ]
+      }
+    },
+    "/api/pacientes/{pacienteId}/odontograma/achados/{id}/tratamento" : {
+      "post" : {
+        "operationId" : "planejarTratamento",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "pacienteId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DadosDoProcedimento"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProcedimentoClinicoResponse"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "odontograma-controller" ]
       }
     },
     "/api/pacientes/{pacienteId}/procedimentos" : {

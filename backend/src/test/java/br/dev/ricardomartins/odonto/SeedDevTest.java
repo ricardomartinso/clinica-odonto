@@ -26,6 +26,7 @@ class SeedDevTest extends TesteDeIntegracao {
         assertThat(jdbc.queryForObject("select count(*) from anamnese", Integer.class)).isEqualTo(13);
         assertThat(jdbc.queryForObject("select count(*) from evolucao_clinica", Integer.class)).isEqualTo(5);
         assertThat(jdbc.queryForObject("select count(*) from procedimento_clinico", Integer.class)).isEqualTo(12);
+        assertThat(jdbc.queryForObject("select count(*) from achado", Integer.class)).isEqualTo(14);
 
         List<String> cpfs = jdbc.queryForList("""
                 select cpf from paciente where cpf is not null
