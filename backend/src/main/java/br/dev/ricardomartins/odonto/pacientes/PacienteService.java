@@ -44,13 +44,14 @@ public class PacienteService {
     }
 
     /**
-     * Busca por CPF exato quando o termo tem 11 dígitos; caso contrário, por trecho do nome ou nome social,
+     * Busca por CPF exato quando o termo é um CPF, com ou sem máscara; caso contrário, por trecho do nome ou nome social,
      * sem diferenciar acentos e maiúsculas. Sem termo, lista todos.
      */
     @Transactional(readOnly = true)
     public Page<PacienteResumo> pesquisar(String termo, boolean incluirInativos, int pagina, int tamanho) {
         String busca = Textos.limpar(termo);
-        Cpf cpf = busca != null && Cpf.valido(busca) ? new Cpf(busca) : null;
+        String semMascara = busca == null ? null : busca.replaceAll("[.\\-\\s]", "");
+        Cpf cpf = Cpf.valido(semMascara) ? new Cpf(semMascara) : null;
         String padraoNome = busca != null && cpf == null ? padraoLike(busca) : null;
         return pacientes.pesquisar(padraoNome, cpf, incluirInativos, PageRequest.of(pagina, tamanho, ORDEM_ALFABETICA))
                 .map(PacienteResumo::de);

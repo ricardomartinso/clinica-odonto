@@ -34,6 +34,16 @@ describe('lista de pacientes', () => {
     expect(urlAtual()).toContain('busca=')
   })
 
+  it('encontra pelo CPF digitado com máscara', async () => {
+    const { screen, usuario } = renderizarApp('/pacientes')
+    await screen.findByText('Duda')
+
+    await usuario.type(screen.getByRole('searchbox', { name: 'Buscar por nome ou CPF' }), '104.332.181-00')
+
+    await waitFor(() => expect(screen.queryByText('Duda')).not.toBeInTheDocument())
+    expect(await screen.findByText('José Antônio Araújo')).toBeInTheDocument()
+  })
+
   it('pode incluir inativos', async () => {
     const { screen, usuario } = renderizarApp('/pacientes')
     await screen.findByText('Duda')
