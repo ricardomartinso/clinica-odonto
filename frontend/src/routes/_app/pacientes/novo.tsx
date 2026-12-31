@@ -14,7 +14,7 @@ function NovoPaciente() {
 
   return (
     <div className="max-w-3xl space-y-6">
-      <h1 className="text-2xl font-semibold">Novo paciente</h1>
+      <h1 className="text-3xl font-semibold">Novo paciente</h1>
       <PacienteForm
         valoresIniciais={valoresVazios}
         rotuloEnviar="Cadastrar"

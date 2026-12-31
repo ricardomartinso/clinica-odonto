@@ -1,5 +1,6 @@
 package br.dev.ricardomartins.odonto.prontuario;
 
+import br.dev.ricardomartins.odonto.shared.CondicaoDental;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -22,6 +23,10 @@ class Procedimento {
     @Enumerated(EnumType.STRING)
     private Abrangencia abrangencia;
 
+    /** Condição deixada no dente quando realizado; nulo quando não muda o odontograma. */
+    @Enumerated(EnumType.STRING)
+    private CondicaoDental resultado;
+
     private boolean ativo;
 
     protected Procedimento() {
@@ -38,6 +43,10 @@ class Procedimento {
 
     Abrangencia getAbrangencia() {
         return abrangencia;
+    }
+
+    CondicaoDental getResultado() {
+        return resultado;
     }
 
     boolean isAtivo() {

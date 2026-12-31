@@ -16,7 +16,7 @@ npm run api:gerar    # regenera src/api/schema.d.ts a partir de ../backend/opena
 ```
 src/
 ├── api/          cliente HTTP (sessão, CSRF, ETag, ProblemDetail) e tipos gerados do OpenAPI
-├── features/     código por domínio (auth, pacientes): consultas, formulários, componentes
+├── features/     código por domínio (auth, pacientes, prontuario, odontograma): consultas, formulários, componentes
 ├── routes/       rotas por arquivo (TanStack Router); _app = área autenticada
 ├── components/   componentes compartilhados; ui/ = shadcn
 ├── lib/          formatação e validação (CPF, telefone, datas)
@@ -31,5 +31,10 @@ src/
   funcionam sem CORS.
 - **Concorrência**: a versão (ETag) lida é enviada no `If-Match`. Em conflito (412), a tela recarrega
   os dados atuais e avisa o usuário, sem sobrescrever a alteração de outra pessoa.
+- **Cores**: verde de campo cirúrgico na identidade. Vermelho (a fazer) e azul (feito) são reservados ao
+  odontograma, pela convenção clínica; os tokens ficam em `src/index.css`. Títulos em Gabarito, texto em
+  Hanken Grotesk.
+- **Odontograma em SVG próprio**: cada dente é um botão com descrição em texto; planejado é hachurado ou
+  tracejado, para não depender só da cor.
 - **Testes de tela inteira**: a aplicação é renderizada com rotas, guards e QueryClient reais contra
   uma API falsa em memória (MSW) que reproduz as regras do backend relevantes para a UI.

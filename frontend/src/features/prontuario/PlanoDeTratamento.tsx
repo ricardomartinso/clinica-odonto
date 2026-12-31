@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { toast } from 'sonner'
 import type { ProcedimentoClinico } from '@/api/tipos'
 import { Button } from '@/components/ui/button'
-import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Skeleton } from '@/components/ui/skeleton'
 import { consultaProcedimentos, useAlterarProcedimento, usePlanejarProcedimentos } from './api'
@@ -19,16 +19,10 @@ export function PlanoDeTratamento({ pacienteId, editavel }: { pacienteId: string
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Plano de tratamento</CardTitle>
+        <CardTitle>
+          <h2>Plano de tratamento</h2>
+        </CardTitle>
         <CardDescription>Procedimentos planejados, ainda não realizados.</CardDescription>
-        {editavel && (
-          <CardAction>
-            <Button variant="outline" size="sm" onClick={() => setPlanejando(true)}>
-              <PlusIcon />
-              Planejar procedimento
-            </Button>
-          </CardAction>
-        )}
       </CardHeader>
       <CardContent>
         {planejados.isPending && <Skeleton className="h-16 w-full" />}
@@ -43,10 +37,16 @@ export function PlanoDeTratamento({ pacienteId, editavel }: { pacienteId: string
             ))}
           </ul>
         )}
+        {editavel && (
+          <Button variant="outline" className="mt-4 w-full" onClick={() => setPlanejando(true)}>
+            <PlusIcon />
+            Planejar procedimento
+          </Button>
+        )}
       </CardContent>
 
       <Dialog open={planejando} onOpenChange={setPlanejando}>
-        <DialogContent className="sm:max-w-lg">
+        <DialogContent className="sm:max-w-3xl">
           <DialogHeader>
             <DialogTitle>Planejar procedimento</DialogTitle>
             <DialogDescription>
@@ -90,7 +90,7 @@ function ItemPlanejado({
         <p className="text-sm font-medium">{procedimento.procedimento.nome}</p>
         <p className="text-sm text-muted-foreground">
           {procedimento.local}
-          {procedimento.observacao && ` — ${procedimento.observacao}`}
+          {procedimento.observacao && `. ${procedimento.observacao}`}
         </p>
       </div>
       {editavel && (

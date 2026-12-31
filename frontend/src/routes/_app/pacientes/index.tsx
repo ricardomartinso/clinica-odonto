@@ -45,7 +45,7 @@ function ListaDePacientes() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold">Pacientes</h1>
+        <h1 className="text-3xl font-semibold">Pacientes</h1>
         <Button asChild>
           <Link to="/pacientes/novo">
             <PlusIcon />
@@ -56,12 +56,12 @@ function ListaDePacientes() {
 
       <div className="flex flex-wrap items-center gap-4">
         <div className="relative w-full max-w-sm">
-          <SearchIcon className="absolute top-2.5 left-2.5 size-4 text-muted-foreground" />
+          <SearchIcon className="absolute top-2.5 left-3 size-4 text-muted-foreground" />
           <Input
             type="search"
             aria-label="Buscar por nome ou CPF"
             placeholder="Buscar por nome ou CPF"
-            className="pl-8"
+            className="pl-9"
             value={termo}
             onChange={(e) => setTermo(e.target.value)}
           />
@@ -86,9 +86,9 @@ function ListaDePacientes() {
           <AlertDescription>Não foi possível carregar os pacientes.</AlertDescription>
         </Alert>
       ) : (
-        <div className="rounded-md border">
+        <div className="overflow-hidden rounded-xl bg-card ring-1 ring-border">
           <Table>
-            <TableHeader>
+            <TableHeader className="bg-muted/60">
               <TableRow>
                 <TableHead>Nome</TableHead>
                 <TableHead>Nascimento</TableHead>
@@ -118,7 +118,7 @@ function ListaDePacientes() {
                     <Link
                       to="/pacientes/$pacienteId"
                       params={{ pacienteId: paciente.id }}
-                      className="hover:underline"
+                      className="text-base underline-offset-4 hover:text-primary hover:underline"
                     >
                       <NomeDoPaciente nome={paciente.nome} nomeSocial={paciente.nomeSocial} />
                     </Link>
@@ -127,7 +127,7 @@ function ListaDePacientes() {
                     {formatarData(paciente.dataNascimento)}{' '}
                     <span className="text-muted-foreground">({idadeEm(paciente.dataNascimento)} anos)</span>
                   </TableCell>
-                  <TableCell className="font-mono text-sm">{paciente.cpfMascarado ?? '—'}</TableCell>
+                  <TableCell className="tabular-nums">{paciente.cpfMascarado ?? '—'}</TableCell>
                   <TableCell>
                     {paciente.ativo ? (
                       <Badge variant="secondary">Ativo</Badge>
@@ -145,8 +145,8 @@ function ListaDePacientes() {
       {resultado && resultado.page.totalPages > 1 && (
         <div className="flex items-center justify-end gap-2 text-sm">
           <span className="text-muted-foreground">
-            Página {resultado.page.number + 1} de {resultado.page.totalPages} · {resultado.page.totalElements}{' '}
-            pacientes
+            {resultado.page.totalElements} pacientes, página {resultado.page.number + 1} de{' '}
+            {resultado.page.totalPages}
           </span>
           <Button
             variant="outline"

@@ -2,18 +2,28 @@ import type { Abrangencia, Arcada, Face } from '@/api/tipos'
 
 /**
  * Notação FDI, espelhando o value object Dente do backend: dezena = quadrante, unidade = posição.
- * Permanentes 11–48, decíduos 51–85.
+ * Disposição como o dentista vê o paciente de frente: o lado direito do paciente fica à esquerda.
  */
-export const QUADRANTES: { titulo: string; dentes: number[] }[] = [
-  { titulo: 'Superior direito', dentes: [18, 17, 16, 15, 14, 13, 12, 11] },
-  { titulo: 'Superior esquerdo', dentes: [21, 22, 23, 24, 25, 26, 27, 28] },
-  { titulo: 'Inferior esquerdo', dentes: [31, 32, 33, 34, 35, 36, 37, 38] },
-  { titulo: 'Inferior direito', dentes: [48, 47, 46, 45, 44, 43, 42, 41] },
-  { titulo: 'Decíduos — superior direito', dentes: [55, 54, 53, 52, 51] },
-  { titulo: 'Decíduos — superior esquerdo', dentes: [61, 62, 63, 64, 65] },
-  { titulo: 'Decíduos — inferior esquerdo', dentes: [71, 72, 73, 74, 75] },
-  { titulo: 'Decíduos — inferior direito', dentes: [85, 84, 83, 82, 81] },
-]
+export const PERMANENTES = {
+  superior: [
+    [18, 17, 16, 15, 14, 13, 12, 11],
+    [21, 22, 23, 24, 25, 26, 27, 28],
+  ],
+  inferior: [
+    [48, 47, 46, 45, 44, 43, 42, 41],
+    [31, 32, 33, 34, 35, 36, 37, 38],
+  ],
+}
+export const DECIDUOS = {
+  superior: [
+    [55, 54, 53, 52, 51],
+    [61, 62, 63, 64, 65],
+  ],
+  inferior: [
+    [85, 84, 83, 82, 81],
+    [71, 72, 73, 74, 75],
+  ],
+}
 
 export const FACES: Face[] = ['M', 'D', 'O_I', 'V', 'L_P']
 

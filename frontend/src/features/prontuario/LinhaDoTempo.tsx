@@ -20,7 +20,7 @@ export function LinhaDoTempo({ pacienteId }: { pacienteId: string }) {
 
   return (
     <section aria-label="Evoluções" className="space-y-3">
-      <h2 className="text-lg font-semibold">Evoluções</h2>
+      <h2 className="text-xl font-semibold">Evoluções</h2>
       {consulta.isPending && <Skeleton className="h-32 w-full" />}
       {consulta.isError && (
         <p className="text-sm text-destructive">Não foi possível carregar as evoluções.</p>

@@ -41,7 +41,7 @@ export function AlertasClinicos({
         </ul>
       )}
       {semResposta.length > 0 && (
-        <p className="text-sm text-amber-700">
+        <p className="text-sm font-medium text-atencao">
           Sem resposta na anamnese, confirme com o paciente:{' '}
           {semResposta.map(({ rotulo }) => rotulo).join(', ')}.
         </p>

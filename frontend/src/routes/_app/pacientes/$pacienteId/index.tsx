@@ -54,11 +54,11 @@ function DetalheDoPaciente() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-1">
-          <h1 className="text-2xl">
+          <h1 className="text-3xl leading-tight">
             <NomeDoPaciente nome={paciente.nome} nomeSocial={paciente.nomeSocial} />
           </h1>
-          <p className="text-sm text-muted-foreground">
-            {formatarData(paciente.dataNascimento)} · {idadeEm(paciente.dataNascimento)} anos{' '}
+          <p className="text-muted-foreground">
+            {idadeEm(paciente.dataNascimento)} anos, nascimento em {formatarData(paciente.dataNascimento)}{' '}
             {!paciente.ativo && <Badge variant="outline">Inativo</Badge>}
           </p>
         </div>
@@ -82,16 +82,24 @@ function DetalheDoPaciente() {
             void navigate({ search: { aba: valor as 'cadastro' | 'prontuario' }, replace: true })
           }
         >
-          <TabsList>
-            <TabsTrigger value="cadastro">Cadastro</TabsTrigger>
-            <TabsTrigger value="prontuario">Prontuário</TabsTrigger>
+          <TabsList variant="line" className="w-full justify-start gap-4 border-b border-border">
+            <TabsTrigger value="cadastro" className="flex-none px-1 text-base">
+              Cadastro
+            </TabsTrigger>
+            <TabsTrigger value="prontuario" className="flex-none px-1 text-base">
+              Prontuário
+            </TabsTrigger>
           </TabsList>
-          <TabsContent value="cadastro" className="space-y-4 pt-2">
+          <TabsContent value="cadastro" className="space-y-4 pt-4">
             <ResumoDaAnamnese pacienteId={pacienteId} ativo={paciente.ativo} />
             <Cadastro paciente={paciente} />
           </TabsContent>
-          <TabsContent value="prontuario" className="pt-2">
-            <ProntuarioDoPaciente pacienteId={pacienteId} ativo={paciente.ativo} />
+          <TabsContent value="prontuario" className="pt-4">
+            <ProntuarioDoPaciente
+              pacienteId={pacienteId}
+              idade={idadeEm(paciente.dataNascimento)}
+              ativo={paciente.ativo}
+            />
           </TabsContent>
         </Tabs>
       ) : (
