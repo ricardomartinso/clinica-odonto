@@ -26,7 +26,8 @@ exposto a XSS (`localStorage`) ou volta a depender de cookie + CSRF de qualquer 
 
 ## Consequências
 
-- (+) Logout e desativação de usuário têm efeito imediato.
+- (+) Logout, desativação de usuário e troca de papel têm efeito imediato: cada requisição confere no
+  banco se o usuário da sessão continua ativo e com o mesmo papel (uma consulta por chave primária).
 - (+) Nenhum token acessível via JavaScript.
 - (−) Estado no servidor: sessões em memória se perdem em restart e não escalam horizontalmente.
   Mitigação quando necessário: Spring Session JDBC (mesmo Postgres), uma dependência a mais.

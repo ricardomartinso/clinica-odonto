@@ -136,6 +136,42 @@ class AutenticacaoTest extends TesteDeIntegracao {
     }
 
     @Test
+    void usuarioDesativadoPerdeOAcessoNaSessaoAberta() throws Exception {
+        MockHttpSession sessao = entrar(usuarios.dentista());
+        mvc.perform(get("/api/pacientes").session(sessao)).andExpect(status().isOk());
+
+        jdbc.update("update usuario set ativo = false where email = 'dentista@teste.local'");
+
+        mvc.perform(get("/api/pacientes").session(sessao))
+                .andExpect(status().isUnauthorized())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON));
+        assertThat(sessao.isInvalid()).isTrue();
+    }
+
+    @Test
+    void trocaDePapelExigeNovoLogin() throws Exception {
+        MockHttpSession sessao = entrar(usuarios.dentista());
+
+        jdbc.update("""
+                update usuario set papel = 'RECEPCAO', cro_numero = null, cro_uf = null
+                where email = 'dentista@teste.local'
+                """);
+
+        mvc.perform(get("/api/procedimentos").session(sessao)).andExpect(status().isUnauthorized());
+    }
+
+    private MockHttpSession entrar(UsuarioAutenticado usuario) throws Exception {
+        MvcResult login = mvc.perform(post("/api/auth/login").with(Csrf.token())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email": "%s", "senha": "%s"}
+                                """.formatted(usuario.getUsername(), UsuariosDeTeste.SENHA)))
+                .andExpect(status().isOk())
+                .andReturn();
+        return (MockHttpSession) login.getRequest().getSession(false);
+    }
+
+    @Test
     void healthCheckEhPublico() throws Exception {
         mvc.perform(get("/actuator/health"))
                 .andExpect(status().isOk())
