@@ -1,12 +1,15 @@
 import { http, HttpResponse, type DefaultBodyType, type StrictRequest } from 'msw'
 import { setupServer } from 'msw/node'
 import type {
+  Achado,
   AlertaClinico,
   AnamneseResponse,
   DadosDaAnamnese,
+  DadosDoAchado,
   DadosDoPaciente,
   DadosDoProcedimento,
   Evolucao,
+  Odontograma,
   ProcedimentoClinico,
   ProcedimentoDoCatalogo,
   RegistroDeAtendimento,
@@ -43,6 +46,7 @@ const estado = {
   procedimentos: new Map<string, ProcedimentoClinico>(),
   evolucoes: new Map<string, Registro<Evolucao>>(),
   historicos: new Map<string, VersaoDaEvolucao[]>(),
+  achados: new Map<string, Achado>(),
   /** procedimento/evolução → paciente (as respostas da API não carregam o pacienteId). */
   pacienteDoRegistro: new Map<string, string>(),
   /** Últimos corpos recebidos, para os testes inspecionarem o que a UI enviou. */
@@ -97,6 +101,12 @@ export const apiFalsa = {
     const usuario = typeof autor === 'string' ? USUARIOS[autor] : autor
     return criarEvolucao(pacienteId, usuario, { dataAtendimento: data, texto })
   },
+  registrarAchado(
+    pacienteId: string,
+    dados: Partial<DadosDoAchado> & Pick<DadosDoAchado, 'dente' | 'condicao'>,
+  ) {
+    return criarAchado(pacienteId, { observadoEm: '2026-09-01', ...dados })
+  },
   procedimento: (id: string) => estado.procedimentos.get(id),
   recebidos: () => estado.recebidos,
   resetar() {
@@ -106,6 +116,7 @@ export const apiFalsa = {
     estado.procedimentos.clear()
     estado.evolucoes.clear()
     estado.historicos.clear()
+    estado.achados.clear()
     estado.pacienteDoRegistro.clear()
     estado.recebidos = []
   },
@@ -363,10 +374,15 @@ function normalizar(
 }
 
 export const CATALOGO: ProcedimentoDoCatalogo[] = [
-  { id: 'c-profilaxia', nome: 'Profilaxia (limpeza)', abrangencia: 'BOCA' },
-  { id: 'c-raspagem', nome: 'Raspagem supragengival', abrangencia: 'ARCADA' },
-  { id: 'c-exodontia', nome: 'Exodontia simples', abrangencia: 'DENTE' },
-  { id: 'c-restauracao', nome: 'Restauração em resina composta', abrangencia: 'FACE' },
+  { id: 'c-profilaxia', nome: 'Profilaxia (limpeza)', abrangencia: 'BOCA', resultado: null },
+  { id: 'c-raspagem', nome: 'Raspagem supragengival', abrangencia: 'ARCADA', resultado: null },
+  { id: 'c-exodontia', nome: 'Exodontia simples', abrangencia: 'DENTE', resultado: 'AUSENTE' },
+  {
+    id: 'c-restauracao',
+    nome: 'Restauração em resina composta',
+    abrangencia: 'FACE',
+    resultado: 'RESTAURACAO',
+  },
 ]
 
 const NOMES_FACE = { M: 'Mesial', D: 'Distal', V: 'Vestibular' } as const
@@ -452,6 +468,87 @@ const doPaciente = (pacienteId: string) =>
 function apenasDentista(usuario: UsuarioLogado) {
   return usuario.papel === 'DENTISTA' ? null : problema(403, 'Acesso negado', 'Sem permissão.')
 }
+
+function criarAchado(pacienteId: string, dados: DadosDoAchado): Achado {
+  const achado: Achado = {
+    id: `ach-${estado.achados.size + 1}`,
+    dente: dados.dente,
+    condicao: dados.condicao,
+    faces: dados.faces ?? [],
+    observacao: dados.observacao ?? null,
+    observadoEm: dados.observadoEm,
+    tratamentoPlanejadoId: null,
+  }
+  estado.achados.set(achado.id, achado)
+  estado.pacienteDoRegistro.set(achado.id, pacienteId)
+  return achado
+}
+
+/** Versão simplificada da projeção do backend: sem as regras de data de perda do dente. */
+function odontograma(pacienteId: string): Odontograma {
+  const procedimentos = doPaciente(pacienteId).filter((p) => p.dente !== null)
+  const achados = [...estado.achados.values()].filter(
+    (a) =>
+      estado.pacienteDoRegistro.get(a.id) === pacienteId &&
+      estado.procedimentos.get(a.tratamentoPlanejadoId ?? '')?.status !== 'REALIZADO',
+  )
+  const dentes = new Set([...procedimentos.map((p) => p.dente!), ...achados.map((a) => a.dente)])
+  return {
+    dentes: [...dentes]
+      .sort((a, b) => a - b)
+      .map((dente) => {
+        const doDente = procedimentos.filter((p) => p.dente === dente)
+        const realizados = doDente.filter((p) => p.status === 'REALIZADO')
+        return {
+          dente,
+          ausente:
+            achados.some((a) => a.dente === dente && a.condicao === 'AUSENTE') ||
+            realizados.some((p) => p.procedimento.resultado === 'AUSENTE'),
+          achados: achados.filter((a) => a.dente === dente),
+          planejados: doDente.filter((p) => p.status === 'PLANEJADO'),
+          realizados,
+        }
+      })
+      .filter((d) => d.achados.length + d.planejados.length + d.realizados.length > 0),
+  }
+}
+
+const handlersDoOdontograma = [
+  http.get<{ id: string }>(
+    '*/api/pacientes/:id/odontograma',
+    protegido<{ id: string }>(
+      ({ params, usuario }) => apenasDentista(usuario) ?? HttpResponse.json(odontograma(params.id)),
+    ),
+  ),
+
+  http.post<{ id: string }>(
+    '*/api/pacientes/:id/odontograma/achados',
+    protegido<{ id: string }>(async ({ request, params }) =>
+      HttpResponse.json(criarAchado(params.id, (await request.json()) as DadosDoAchado), { status: 201 }),
+    ),
+  ),
+
+  http.post<{ id: string; aid: string }>(
+    '*/api/pacientes/:id/odontograma/achados/:aid/tratamento',
+    protegido<{ id: string; aid: string }>(async ({ request, params }) => {
+      const criado = criarProcedimento(params.id, (await request.json()) as DadosDoProcedimento)
+      if (criado instanceof Response) return criado
+      const achado = estado.achados.get(params.aid)!
+      estado.achados.set(achado.id, { ...achado, tratamentoPlanejadoId: criado.id })
+      return HttpResponse.json(criado, { status: 201 })
+    }),
+  ),
+
+  ...(['resolver', 'anular'] as const).map((acao) =>
+    http.post<{ id: string; aid: string }>(
+      `*/api/pacientes/:id/odontograma/achados/:aid/${acao}`,
+      protegido<{ id: string; aid: string }>(({ params }) => {
+        estado.achados.delete(params.aid)
+        return new HttpResponse(null, { status: 204 })
+      }),
+    ),
+  ),
+]
 
 const handlersDoProntuario = [
   http.get(
@@ -624,4 +721,4 @@ const handlersDoProntuario = [
   ),
 ]
 
-export const servidor = setupServer(...handlersDoProntuario, ...handlers)
+export const servidor = setupServer(...handlersDoOdontograma, ...handlersDoProntuario, ...handlers)

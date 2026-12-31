@@ -4,11 +4,15 @@ import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { ehErroDaApi } from '@/api/cliente'
 import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Marca } from '@/components/Marca'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { consultaUsuarioAtual, useLogin } from '@/features/auth/api'
+import { VistaFrontal } from '@/features/odontograma/DesenhoDoDente'
+import { larguraDo } from '@/features/odontograma/formas'
+import { PERMANENTES } from '@/features/prontuario/dentes'
 
 /** Só caminhos internos: evita open redirect via ?redirect=https://... */
 const caminhoInterno = z
@@ -47,10 +51,16 @@ function PaginaLogin() {
   })
 
   return (
-    <main className="flex min-h-svh items-center justify-center bg-muted p-4">
-      <Card className="w-full max-w-sm">
+    // A boca aberta: as arcadas emolduram o formulário. Decorativo, some em telas baixas.
+    <main className="relative flex min-h-svh flex-col items-center justify-center overflow-hidden bg-campo p-4">
+      <ArcadaDecorativa dentes={PERMANENTES.superior.flat()} className="top-0 slide-in-from-top-24" />
+      <ArcadaDecorativa dentes={PERMANENTES.inferior.flat()} className="bottom-0 slide-in-from-bottom-24" />
+      <Card className="z-10 w-full max-w-sm [--card-spacing:--spacing(6)]">
         <CardHeader>
-          <CardTitle className="text-xl">Clínica Odonto</CardTitle>
+          <CardTitle className="flex items-center gap-2.5 text-2xl">
+            <Marca className="size-8 text-primary" />
+            <h1>Clínica Odonto</h1>
+          </CardTitle>
           <CardDescription>Entre com seu e-mail e senha.</CardDescription>
         </CardHeader>
         <CardContent>
@@ -95,5 +105,20 @@ function PaginaLogin() {
         </CardContent>
       </Card>
     </main>
+  )
+}
+
+function ArcadaDecorativa({ dentes, className }: { dentes: number[]; className: string }) {
+  return (
+    <div
+      aria-hidden
+      className={`absolute left-1/2 hidden w-[max(100%,64rem)] -translate-x-1/2 animate-in duration-700 ease-out motion-reduce:animate-none [@media(min-height:44rem)]:flex ${className}`}
+    >
+      {dentes.map((dente) => (
+        <span key={dente} style={{ flex: `${larguraDo(dente)} 1 0` }}>
+          <VistaFrontal dente={dente} />
+        </span>
+      ))}
+    </div>
   )
 }

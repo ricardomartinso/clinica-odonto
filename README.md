@@ -99,12 +99,17 @@ trazem `erros: [{campo, mensagem}]`, nunca o valor rejeitado.
 | GET    | `/api/procedimentos`                  | Catálogo de procedimentos                        | DENTISTA  |
 | GET    | `/api/pacientes/{id}/procedimentos?status=` | Plano de tratamento / histórico            | DENTISTA  |
 | POST   | `/api/pacientes/{id}/procedimentos`   | Planeja procedimento (dente FDI, faces, arcada)  | DENTISTA  |
+| POST   | `/api/pacientes/{id}/procedimentos/lote` | Planeja vários de uma vez, atômico            | DENTISTA  |
 | POST   | `/api/pacientes/{id}/procedimentos/{pid}/cancelar` · `/anular` | Com motivo obrigatório | DENTISTA |
 | GET    | `/api/pacientes/{id}/evolucoes`       | Linha do tempo (paginada)                        | DENTISTA  |
 | POST   | `/api/pacientes/{id}/evolucoes`       | Registra atendimento: evolução + procedimentos, atômico | DENTISTA |
 | PUT    | `/api/pacientes/{id}/evolucoes/{eid}` | Edita (só o autor, exige `If-Match`)             | DENTISTA  |
 | POST   | `/api/pacientes/{id}/evolucoes/{eid}/anular` | Anula com motivo, em cascata (só o autor) | DENTISTA |
 | GET    | `/api/pacientes/{id}/evolucoes/{eid}/historico` | Versões registradas pelo Envers        | DENTISTA  |
+| GET    | `/api/pacientes/{id}/odontograma`     | Por dente: achados, planejados e realizados      | DENTISTA  |
+| POST   | `/api/pacientes/{id}/odontograma/achados` | Registra achado do exame                     | DENTISTA  |
+| POST   | `/api/pacientes/{id}/odontograma/achados/{aid}/tratamento` | Planeja procedimento vinculado ao achado | DENTISTA |
+| POST   | `/api/pacientes/{id}/odontograma/achados/{aid}/resolver` · `/anular` | Com data · com motivo | DENTISTA |
 
 **Concorrência:** leituras devolvem `ETag` com a versão do registro. Alterações exigem `If-Match`
 com esse valor: sem o header a resposta é `428`, e com versão desatualizada é `412`. Assim uma edição
@@ -119,7 +124,8 @@ backend/src/main/java/br/dev/ricardomartins/odonto/
 ├── shared/       erros (ProblemDetail), auditoria, value objects (Cpf), UUID v7
 ├── acesso/       usuários, papéis e Spring Security (sessão + CSRF)
 ├── pacientes/    cadastro e anamnese (auditada com Hibernate Envers)
-└── prontuario/   evolução clínica e procedimentos por dente/face (auditados)
+├── prontuario/   evolução clínica e procedimentos por dente/face (auditados)
+└── odontograma/  achados do exame (auditados) e a projeção por dente
 ```
 
 - As fronteiras entre módulos são verificadas em teste com Spring Modulith.
@@ -139,7 +145,7 @@ Decisões registradas:
 
 - [x] Frontend: login, pacientes e anamnese
 - [x] Prontuário: plano de tratamento, atendimentos e evoluções auditadas
-- [ ] Odontograma (FDI, permanentes e decíduos)
+- [x] Odontograma (FDI, permanentes e decíduos)
 - [ ] Agenda (consultas sem sobreposição garantida no banco)
 
 ## Licença

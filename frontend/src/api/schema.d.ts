@@ -180,6 +180,86 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/pacientes/{pacienteId}/odontograma': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['odontograma']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/pacientes/{pacienteId}/odontograma/achados': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['registrarAchado']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/pacientes/{pacienteId}/odontograma/achados/{id}/anular': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['anularAchado']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/pacientes/{pacienteId}/odontograma/achados/{id}/resolver': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['resolverAchado']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/pacientes/{pacienteId}/odontograma/achados/{id}/tratamento': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['planejarTratamento']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/pacientes/{pacienteId}/procedimentos': {
     parameters: {
       query?: never
@@ -264,6 +344,21 @@ export interface paths {
 export type webhooks = Record<string, never>
 export interface components {
   schemas: {
+    AchadoResponse: {
+      /** @enum {string} */
+      condicao:
+        'CARIE' | 'FRATURA' | 'RESTAURACAO' | 'SELANTE' | 'ENDODONTIA' | 'COROA' | 'IMPLANTE' | 'AUSENTE'
+      /** Format: int32 */
+      dente: number
+      faces: ('M' | 'D' | 'O_I' | 'V' | 'L_P')[]
+      /** Format: uuid */
+      id: string
+      observacao: string | null
+      /** Format: date */
+      observadoEm: string
+      /** Format: uuid */
+      tratamentoPlanejadoId: string | null
+    }
     AnamneseResponse: {
       alertas: (
         | 'ALERGIA'
@@ -310,6 +405,17 @@ export interface components {
       usaAnticoagulante?: boolean | null
       usaBisfosfonatos?: boolean | null
     }
+    DadosDoAchado: {
+      /** @enum {string} */
+      condicao:
+        'CARIE' | 'FRATURA' | 'RESTAURACAO' | 'SELANTE' | 'ENDODONTIA' | 'COROA' | 'IMPLANTE' | 'AUSENTE'
+      /** Format: int32 */
+      dente: number
+      faces?: ('M' | 'D' | 'O_I' | 'V' | 'L_P')[] | null
+      observacao?: string | null
+      /** Format: date */
+      observadoEm: string
+    }
     DadosDoPaciente: {
       celular: string
       cpf?: string | null
@@ -348,6 +454,14 @@ export interface components {
       parentesco?: string | null
       telefone: string
     }
+    DenteNoOdontograma: {
+      achados: components['schemas']['AchadoResponse'][]
+      ausente: boolean
+      /** Format: int32 */
+      dente: number
+      planejados: components['schemas']['ProcedimentoClinicoResponse'][]
+      realizados: components['schemas']['ProcedimentoClinicoResponse'][]
+    }
     EdicaoDeEvolucao: {
       /** Format: date */
       dataAtendimento: string
@@ -373,6 +487,9 @@ export interface components {
     LoginRequest: {
       email: string
       senha: string
+    }
+    OdontogramaResponse: {
+      dentes: components['schemas']['DenteNoOdontograma'][]
     }
     PacienteResponse: {
       ativo: boolean
@@ -451,6 +568,17 @@ export interface components {
       /** Format: uuid */
       id: string
       nome: string
+      /** @enum {string|null} */
+      resultado:
+        | 'CARIE'
+        | 'FRATURA'
+        | 'RESTAURACAO'
+        | 'SELANTE'
+        | 'ENDODONTIA'
+        | 'COROA'
+        | 'IMPLANTE'
+        | 'AUSENTE'
+        | null
     }
     RegistroDeAtendimento: {
       /** Format: date */
@@ -458,6 +586,10 @@ export interface components {
       novosProcedimentos?: components['schemas']['DadosDoProcedimento'][] | null
       procedimentosRealizados?: string[] | null
       texto: string
+    }
+    ResolucaoDeAchado: {
+      /** Format: date */
+      resolvidoEm: string
     }
     UsuarioLogadoResponse: {
       email: string
@@ -870,6 +1002,131 @@ export interface operations {
         }
         content: {
           '*/*': components['schemas']['VersaoDaEvolucao'][]
+        }
+      }
+    }
+  }
+  odontograma: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        pacienteId: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['OdontogramaResponse']
+        }
+      }
+    }
+  }
+  registrarAchado: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        pacienteId: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['DadosDoAchado']
+      }
+    }
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['AchadoResponse']
+        }
+      }
+    }
+  }
+  anularAchado: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        pacienteId: string
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['Justificativa']
+      }
+    }
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+    }
+  }
+  resolverAchado: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        pacienteId: string
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ResolucaoDeAchado']
+      }
+    }
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+    }
+  }
+  planejarTratamento: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        pacienteId: string
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['DadosDoProcedimento']
+      }
+    }
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['ProcedimentoClinicoResponse']
         }
       }
     }

@@ -6,14 +6,14 @@ import { z } from 'zod'
 import type { Arcada, DadosDoProcedimento, Face, ProcedimentoDoCatalogo } from '@/api/tipos'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
-import { Checkbox } from '@/components/ui/checkbox'
-import { Field, FieldError, FieldGroup, FieldLabel, FieldLegend, FieldSet } from '@/components/ui/field'
+import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { Skeleton } from '@/components/ui/skeleton'
+import { CampoDeFaces } from '@/features/odontograma/CampoDeFaces'
 import { aplicarErrosDaApi } from '@/lib/erros-formulario'
 import { consultaCatalogo } from './api'
-import { descreverLocal, FACES, nomeDaFace, ROTULO_ARCADA } from './dentes'
+import { descreverLocal, FACES, ROTULO_ARCADA } from './dentes'
 import { SeletorDeDentes } from './SeletorDeDentes'
 
 const esquemaBase = z.object({
@@ -87,12 +87,25 @@ interface Props {
   rotuloConfirmar: string
   aoConfirmar: (itens: ItemDeProcedimento[]) => Promise<unknown> | void
   aoCancelar?: () => void
+  /** Dente já escolhido no odontograma: só procedimentos de dente ou face, sem o seletor. */
+  dente?: number
+  facesIniciais?: Face[]
+  /** Dente ausente: não há face onde aplicar. */
+  semFaces?: boolean
 }
 
-export function FormularioDeProcedimento({ rotuloConfirmar, aoConfirmar, aoCancelar }: Props) {
+export function FormularioDeProcedimento({
+  rotuloConfirmar,
+  aoConfirmar,
+  aoCancelar,
+  dente,
+  facesIniciais = [],
+  semFaces = false,
+}: Props) {
   const catalogo = useQuery(consultaCatalogo())
   const porId = useMemo(() => new Map((catalogo.data ?? []).map((p) => [p.id, p])), [catalogo.data])
-  const form = useForm<Valores>({ resolver: zodResolver(esquemaPara(porId)), defaultValues: vazio })
+  const inicial: Valores = { ...vazio, dentes: dente === undefined ? [] : [dente], faces: facesIniciais }
+  const form = useForm<Valores>({ resolver: zodResolver(esquemaPara(porId)), defaultValues: inicial })
   const [procedimentoId, dentes, arcada] = useWatch({
     control: form.control,
     name: ['procedimentoId', 'dentes', 'arcada'],
@@ -108,13 +121,16 @@ export function FormularioDeProcedimento({ rotuloConfirmar, aoConfirmar, aoCance
     )
   }
 
+  const opcoes = catalogo.data.filter(
+    (p) => dente === undefined || p.abrangencia === 'DENTE' || (p.abrangencia === 'FACE' && !semFaces),
+  )
   const quantidade =
     abrangencia === 'DENTE' ? dentes.length : abrangencia === 'ARCADA' && arcada === 'AMBAS' ? 2 : 1
 
   const confirmar = form.handleSubmit(async (v) => {
     try {
       await aoConfirmar(paraItens(porId.get(v.procedimentoId)!, v))
-      form.reset(vazio)
+      form.reset(inicial)
     } catch (erro) {
       const mensagem = aplicarErrosDaApi(erro, form.setError)
       if (mensagem) form.setError('root', { message: mensagem })
@@ -153,14 +169,14 @@ export function FormularioDeProcedimento({ rotuloConfirmar, aoConfirmar, aoCance
                 onChange={(e) => {
                   // a localização depende do tipo de procedimento: recomeça ao trocar
                   field.onChange(e.target.value)
-                  form.setValue('dentes', [])
-                  form.setValue('faces', [])
+                  form.setValue('dentes', inicial.dentes)
+                  form.setValue('faces', inicial.faces)
                   form.setValue('arcada', '')
                   form.clearErrors()
                 }}
               >
                 <NativeSelectOption value="">Selecione…</NativeSelectOption>
-                {catalogo.data.map((p) => (
+                {opcoes.map((p) => (
                   <NativeSelectOption key={p.id} value={p.id}>
                     {p.nome}
                   </NativeSelectOption>
@@ -171,7 +187,7 @@ export function FormularioDeProcedimento({ rotuloConfirmar, aoConfirmar, aoCance
           )}
         />
 
-        {(abrangencia === 'FACE' || abrangencia === 'DENTE') && (
+        {dente === undefined && (abrangencia === 'FACE' || abrangencia === 'DENTE') && (
           <Controller
             control={form.control}
             name="dentes"
@@ -218,25 +234,12 @@ export function FormularioDeProcedimento({ rotuloConfirmar, aoConfirmar, aoCance
             control={form.control}
             name="faces"
             render={({ field, fieldState }) => (
-              <FieldSet data-invalid={fieldState.invalid} className="sm:col-span-2">
-                <FieldLegend variant="label">Faces</FieldLegend>
-                <div className="flex flex-wrap gap-4">
-                  {FACES.map((face) => (
-                    <label key={face} className="flex items-center gap-2 text-sm">
-                      <Checkbox
-                        checked={field.value.includes(face)}
-                        onCheckedChange={(marcado) =>
-                          field.onChange(
-                            marcado ? [...field.value, face] : field.value.filter((f: Face) => f !== face),
-                          )
-                        }
-                      />
-                      {nomeDaFace(face, dentes[0] ?? null)}
-                    </label>
-                  ))}
-                </div>
-                <FieldError errors={[fieldState.error]} />
-              </FieldSet>
+              <CampoDeFaces
+                dente={dentes[0] ?? null}
+                selecionadas={field.value}
+                aoMudar={field.onChange}
+                erro={fieldState.error}
+              />
             )}
           />
         )}

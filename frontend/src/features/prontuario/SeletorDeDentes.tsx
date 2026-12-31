@@ -1,27 +1,6 @@
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
-
-/** Disposição como o dentista vê o paciente de frente: o lado direito do paciente fica à esquerda. */
-const PERMANENTES = {
-  superior: [
-    [18, 17, 16, 15, 14, 13, 12, 11],
-    [21, 22, 23, 24, 25, 26, 27, 28],
-  ],
-  inferior: [
-    [48, 47, 46, 45, 44, 43, 42, 41],
-    [31, 32, 33, 34, 35, 36, 37, 38],
-  ],
-}
-const DECIDUOS = {
-  superior: [
-    [55, 54, 53, 52, 51],
-    [61, 62, 63, 64, 65],
-  ],
-  inferior: [
-    [85, 84, 83, 82, 81],
-    [71, 72, 73, 74, 75],
-  ],
-}
+import { DECIDUOS, PERMANENTES } from './dentes'
 
 interface Props {
   idRotulo: string
@@ -60,10 +39,10 @@ export function SeletorDeDentes({ idRotulo, selecionados, aoMudar, multiplo, inv
                 aria-pressed={marcado}
                 aria-label={`Dente ${dente}`}
                 onClick={() => alternar(dente)}
-                className={`size-9 rounded-md border text-sm tabular-nums transition-colors ${
+                className={`h-10 w-9 rounded-t-lg rounded-b-2xl border text-sm tabular-nums transition-colors ${
                   marcado
                     ? 'border-primary bg-primary text-primary-foreground'
-                    : 'bg-background hover:bg-muted'
+                    : 'border-input bg-card hover:bg-secondary'
                 }`}
               >
                 {dente}

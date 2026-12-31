@@ -72,8 +72,8 @@ export const consultaHistorico = (pacienteId: string, id: string) =>
       (await requisitar<VersaoDaEvolucao[]>(`${base(pacienteId)}/evolucoes/${id}/historico`)).dados,
   })
 
-/** Qualquer alteração no prontuário invalida tudo do paciente: plano e linha do tempo andam juntos. */
-function useMutacaoDoProntuario<T, R>(pacienteId: string, executar: (variaveis: T) => Promise<R>) {
+/** Qualquer alteração no prontuário invalida tudo do paciente: plano, linha do tempo e odontograma andam juntos. */
+export function useMutacaoDoProntuario<T, R>(pacienteId: string, executar: (variaveis: T) => Promise<R>) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: executar,
