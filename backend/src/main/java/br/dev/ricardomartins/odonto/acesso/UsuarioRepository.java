@@ -7,4 +7,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 interface UsuarioRepository extends JpaRepository<Usuario, UUID> {
 
     Optional<Usuario> findByEmailIgnoreCase(String email);
+
+    boolean existsByIdAndPapelAndAtivoTrue(UUID id, Papel papel);
 }

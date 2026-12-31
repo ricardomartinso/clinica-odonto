@@ -92,10 +92,12 @@ public class EvolucaoService {
         return montar(carregar(pacienteId, id));
     }
 
+    /** Edita a evolução; a nova data vale também para os procedimentos realizados nela (os anulados não mudam). */
     public EvolucaoResponse editar(UUID pacienteId, UUID id, long versaoEsperada, EdicaoDeEvolucao edicao) {
         EvolucaoClinica evolucao = carregar(pacienteId, id);
         Versoes.conferir(evolucao.getVersao(), versaoEsperada);
         evolucao.editar(edicao.dataAtendimento(), edicao.texto(), usuarioAtual(), hoje(), Instant.now(clock));
+        realizadosVigentes(id).forEach(p -> p.corrigirDataDeRealizacao(edicao.dataAtendimento()));
         evolucoes.flush();
         return montar(evolucao);
     }
@@ -106,9 +108,7 @@ public class EvolucaoService {
         UUID usuario = usuarioAtual();
         String motivo = justificativa.motivo().strip();
         evolucao.anular(motivo, usuario, Instant.now(clock));
-        procedimentos.realizadosNas(List.of(id)).stream()
-                .filter(p -> p.getStatus() == StatusProcedimento.REALIZADO)
-                .forEach(p -> p.anular(motivo, usuario));
+        realizadosVigentes(id).forEach(p -> p.anular(motivo, usuario));
         evolucoes.flush();
         return montar(evolucao);
     }
@@ -139,6 +139,12 @@ public class EvolucaoService {
                     EvolucaoResponse.autor(revisao.getUsuarioId(), nomes), tipo, versao.getDataAtendimento(),
                     versao.getTexto());
         }).toList();
+    }
+
+    private List<ProcedimentoClinico> realizadosVigentes(UUID evolucaoId) {
+        return procedimentos.realizadosNas(List.of(evolucaoId)).stream()
+                .filter(p -> p.getStatus() == StatusProcedimento.REALIZADO)
+                .toList();
     }
 
     private EvolucaoResponse montar(EvolucaoClinica evolucao) {

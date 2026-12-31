@@ -225,7 +225,7 @@ export const handlers = [
         .filter(
           (p) =>
             !busca ||
-            p.cpf === busca ||
+            p.cpf === busca.replace(/[.\-\s]/g, '') ||
             semAcento(`${p.nome} ${p.nomeSocial ?? ''}`).includes(semAcento(busca)),
         )
         .sort((a, b) => a.nome.localeCompare(b.nome))

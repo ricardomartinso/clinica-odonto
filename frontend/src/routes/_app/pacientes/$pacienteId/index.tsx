@@ -200,9 +200,11 @@ function ResumoDaAnamnese({ pacienteId, ativo }: { pacienteId: string; ativo: bo
             ? 'Carregando…'
             : anamnese
               ? `Atualizada em ${formatarDataHora(anamnese.atualizadaEm)}`
-              : 'Ainda não registrada.'}
+              : consulta.isError
+                ? 'Indisponível no momento.'
+                : 'Ainda não registrada.'}
         </CardDescription>
-        {ativo && !consulta.isPending && (
+        {ativo && consulta.isSuccess && (
           <CardAction>
             <Button variant="outline" size="sm" asChild>
               <Link to="/pacientes/$pacienteId/anamnese" params={{ pacienteId }}>
@@ -217,7 +219,7 @@ function ResumoDaAnamnese({ pacienteId, ativo }: { pacienteId: string; ativo: bo
         {consulta.isError && (
           <p className="text-sm text-destructive">Não foi possível carregar a anamnese.</p>
         )}
-        {anamnese && <AlertasClinicos alertas={anamnese.alertas} />}
+        {anamnese && <AlertasClinicos anamnese={anamnese} />}
       </CardContent>
     </Card>
   )

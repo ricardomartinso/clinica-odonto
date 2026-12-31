@@ -164,6 +164,14 @@ class PacienteIntegracaoTest extends TesteDeIntegracao {
         }
 
         @Test
+        void buscaPorCpfComMascara() throws Exception {
+            String comMascara = OUTRO_CPF.replaceAll("(\\d{3})(\\d{3})(\\d{3})(\\d{2})", "$1.$2.$3-$4");
+            pesquisar("?busca=" + comMascara)
+                    .andExpect(jsonPath("$.content.length()").value(1))
+                    .andExpect(jsonPath("$.content[0].nome").value("Joana Prado"));
+        }
+
+        @Test
         void listagemMascaraOCpfENaoExpoeContatos() throws Exception {
             pesquisar("?busca=araujo")
                     .andExpect(jsonPath("$.content[0].cpfMascarado").value("***.332.181-**"))

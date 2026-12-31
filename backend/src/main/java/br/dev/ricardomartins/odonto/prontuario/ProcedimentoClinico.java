@@ -90,6 +90,14 @@ class ProcedimentoClinico extends EntidadeBase {
         this.realizadoPor = dentistaId;
     }
 
+    /** A data de realização é a do atendimento: acompanha a correção feita na evolução. */
+    void corrigirDataDeRealizacao(LocalDate data) {
+        if (status != StatusProcedimento.REALIZADO) {
+            throw new RegraDeNegocioException("Somente procedimentos realizados têm data de realização a corrigir.");
+        }
+        this.realizadoEm = data;
+    }
+
     void cancelar(String motivo) {
         if (status != StatusProcedimento.PLANEJADO) {
             throw new RegraDeNegocioException("Somente procedimentos planejados podem ser cancelados.");

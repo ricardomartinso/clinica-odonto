@@ -5,6 +5,10 @@ spring:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/clinica}
     username: ${DB_USERNAME:clinica}
     password: ${DB_PASSWORD:clinica}
+    hikari:
+      data-source-properties:
+        # O "Detail" dos erros do Postgres traz os valores ("Key (cpf)=(...)") e iria parar nos logs.
+        logServerErrorDetail: false
   jpa:
     open-in-view: false
     hibernate:
