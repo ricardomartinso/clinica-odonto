@@ -63,6 +63,27 @@ export const esquemaPaciente = z
 
 export type ValoresPaciente = z.infer<typeof esquemaPaciente>
 
+export const ROTULOS = {
+  nome: 'Nome completo',
+  nomeSocial: 'Nome social',
+  dataNascimento: 'Data de nascimento',
+  cpf: 'CPF',
+  celular: 'Celular',
+  email: 'E-mail',
+  'endereco.cep': 'CEP',
+  'endereco.logradouro': 'Logradouro',
+  'endereco.numero': 'Número',
+  'endereco.complemento': 'Complemento',
+  'endereco.bairro': 'Bairro',
+  'endereco.cidade': 'Cidade',
+  'endereco.uf': 'UF',
+  'responsavel.nome': 'Nome do responsável',
+  'responsavel.parentesco': 'Parentesco',
+  'responsavel.cpf': 'CPF do responsável',
+  'responsavel.telefone': 'Telefone do responsável',
+  observacoes: 'Observações',
+} as const
+
 export const valoresVazios: ValoresPaciente = {
   nome: '',
   nomeSocial: '',

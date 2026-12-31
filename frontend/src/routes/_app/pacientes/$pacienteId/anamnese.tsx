@@ -1,7 +1,6 @@
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router'
 import { toast } from 'sonner'
-import { ehErroDaApi } from '@/api/cliente'
 import { ErroDeCarregamento } from '@/components/ErroDeCarregamento'
 import { consultaAnamnese, consultaPaciente, useGravarAnamnese } from '@/features/pacientes/api'
 import { AnamneseForm } from '@/features/pacientes/AnamneseForm'
@@ -40,22 +39,11 @@ function PaginaAnamnese() {
         </p>
       </div>
       <AnamneseForm
-        key={anamnese?.etag ?? 'nova'}
         respostas={anamnese?.dados.respostas ?? null}
+        versao={anamnese?.etag ?? null}
         aoCancelar={() => void voltar()}
         aoEnviar={async (dados) => {
-          try {
-            await gravar.mutateAsync({ dados, etag: anamnese?.etag ?? null })
-          } catch (erro) {
-            if (ehErroDaApi(erro, 412)) {
-              toast.warning(
-                'A anamnese foi alterada por outra pessoa enquanto você editava. As respostas atuais foram carregadas: revise e salve novamente.',
-                { duration: 10_000 },
-              )
-              return
-            }
-            throw erro
-          }
+          await gravar.mutateAsync({ dados, etag: anamnese?.etag ?? null })
           toast.success('Anamnese salva.')
           await voltar()
         }}

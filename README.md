@@ -113,7 +113,8 @@ trazem `erros: [{campo, mensagem}]`, nunca o valor rejeitado.
 
 **Concorrência:** leituras devolvem `ETag` com a versão do registro. Alterações exigem `If-Match`
 com esse valor: sem o header a resposta é `428`, e com versão desatualizada é `412`. Assim uma edição
-não sobrescreve outra em silêncio.
+não sobrescreve outra em silêncio. Duplicidade de um campo (CPF) é `409` com o campo em
+`erros`, no mesmo formato da validação.
 
 ## Arquitetura
 

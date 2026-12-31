@@ -1,6 +1,7 @@
-import { waitFor, within } from '@testing-library/react'
+import { act, waitFor, within } from '@testing-library/react'
+import { http, HttpResponse } from 'msw'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { apiFalsa } from '@/test/api-falsa'
+import { apiFalsa, servidor } from '@/test/api-falsa'
 import { renderizarApp } from '@/test/renderizar'
 
 const CPF = '10433218100'
@@ -111,33 +112,91 @@ describe('cadastro de paciente', () => {
     expect(
       await renderizado.screen.findByText('Já existe um paciente cadastrado com este CPF.'),
     ).toBeInTheDocument()
+    expect(renderizado.screen.getByLabelText('CPF')).toHaveAttribute('aria-invalid', 'true')
   })
 })
 
 describe('edição de paciente', () => {
-  it('envia a versão lida no If-Match e, em conflito (412), recarrega os dados atuais', async () => {
+  it('em conflito (412), mantém o digitado, inclui o que só a outra pessoa mudou e mostra o valor atual', async () => {
     apiFalsa.entrarComo('RECEPCAO')
     const paciente = apiFalsa.adicionarPaciente({ nome: 'Roberto Dias' })
     const { screen, usuario } = renderizarApp(`/pacientes/${paciente.id}/editar`)
     const nome = await screen.findByLabelText('Nome completo')
 
-    apiFalsa.alterarPorOutraPessoa(paciente.id, { nome: 'Roberto Dias (alterado por outra pessoa)' })
+    apiFalsa.alterarPorOutraPessoa(paciente.id, { nome: 'Roberto D. Dias', email: 'novo@exemplo.test' })
     await usuario.clear(nome)
     await usuario.type(nome, 'Roberto Dias Filho')
     await usuario.click(screen.getByRole('button', { name: 'Salvar alterações' }))
 
-    expect(await screen.findByText(/alterado por outra pessoa enquanto você editava/)).toBeInTheDocument()
-    await waitFor(() =>
-      expect(screen.getByLabelText('Nome completo')).toHaveValue('Roberto Dias (alterado por outra pessoa)'),
-    )
-    expect(apiFalsa.recebidos().find((r) => r.metodo === 'PUT')?.ifMatch).toBe('"0"')
+    expect(await screen.findByText(/^Nada foi salvo/)).toBeInTheDocument()
+    expect(await screen.findByText('Valor atual: Roberto D. Dias')).toBeInTheDocument()
+    expect(screen.getByText('Já atualizamos no formulário: E-mail.')).toBeInTheDocument()
+    expect(nome).toHaveValue('Roberto Dias Filho')
+    expect(screen.getByLabelText('E-mail')).toHaveValue('novo@exemplo.test')
+    expect(apiFalsa.paciente(paciente.id)?.nome).toBe('Roberto D. Dias')
 
-    // segunda tentativa, já com a versão atual
-    await usuario.clear(screen.getByLabelText('Nome completo'))
-    await usuario.type(screen.getByLabelText('Nome completo'), 'Roberto Dias Filho')
     await usuario.click(screen.getByRole('button', { name: 'Salvar alterações' }))
 
     expect(await screen.findByRole('heading', { name: 'Roberto Dias Filho' })).toBeInTheDocument()
+    expect(apiFalsa.paciente(paciente.id)).toMatchObject({
+      nome: 'Roberto Dias Filho',
+      email: 'novo@exemplo.test',
+    })
+    expect(
+      apiFalsa
+        .recebidos()
+        .filter((r) => r.metodo === 'PUT')
+        .map((r) => r.ifMatch),
+    ).toEqual(['"0"', '"1"'])
+  })
+
+  it('permite trocar o digitado pelo valor atual', async () => {
+    apiFalsa.entrarComo('RECEPCAO')
+    const paciente = apiFalsa.adicionarPaciente({ nome: 'Roberto Dias' })
+    const { screen, usuario } = renderizarApp(`/pacientes/${paciente.id}/editar`)
+    await usuario.type(await screen.findByLabelText('Nome completo'), ' Filho')
+    apiFalsa.alterarPorOutraPessoa(paciente.id, { nome: 'Roberto D. Dias' })
+    await usuario.click(screen.getByRole('button', { name: 'Salvar alterações' }))
+
+    await usuario.click(await screen.findByRole('button', { name: 'Usar o valor atual de Nome completo' }))
+
+    expect(screen.getByLabelText('Nome completo')).toHaveValue('Roberto D. Dias')
+    expect(screen.queryByText(/^Valor atual/)).not.toBeInTheDocument()
+  })
+
+  it('uma atualização em segundo plano não apaga o que está sendo digitado', async () => {
+    apiFalsa.entrarComo('RECEPCAO')
+    const paciente = apiFalsa.adicionarPaciente({ nome: 'Roberto Dias' })
+    const { screen, usuario, queryClient } = renderizarApp(`/pacientes/${paciente.id}/editar`)
+    await usuario.type(await screen.findByLabelText('Observações'), 'Prefere manhã')
+
+    apiFalsa.alterarPorOutraPessoa(paciente.id, { nome: 'Roberto D. Dias', ativo: false })
+    await act(() => queryClient.invalidateQueries())
+
+    expect(await screen.findByText('Já atualizamos no formulário: Nome completo.')).toBeInTheDocument()
+    expect(screen.getByLabelText('Observações')).toHaveValue('Prefere manhã')
+    expect(screen.getByLabelText('Nome completo')).toHaveValue('Roberto D. Dias')
+  })
+
+  it('conflito que não é de CPF aparece como aviso geral, não no campo CPF', async () => {
+    apiFalsa.entrarComo('RECEPCAO')
+    const paciente = apiFalsa.adicionarPaciente({ nome: 'Roberto Dias' })
+    const detail = 'O registro foi alterado por outra pessoa. Confira a versão atual e tente novamente.'
+    servidor.use(
+      http.put('*/api/pacientes/:id', () =>
+        HttpResponse.json(
+          { detail },
+          { status: 409, headers: { 'Content-Type': 'application/problem+json' } },
+        ),
+      ),
+    )
+    const { screen, usuario } = renderizarApp(`/pacientes/${paciente.id}/editar`)
+    await usuario.type(await screen.findByLabelText('Nome completo'), ' Filho')
+    await usuario.click(screen.getByRole('button', { name: 'Salvar alterações' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(detail)
+    expect(screen.getByLabelText('CPF')).toHaveAttribute('aria-invalid', 'false')
+    expect(screen.getByLabelText('Nome completo')).toHaveValue('Roberto Dias Filho')
   })
 })
 

@@ -4,6 +4,6 @@ package br.dev.ricardomartins.odonto.shared;
 public class VersaoDesatualizadaException extends RuntimeException {
 
     public VersaoDesatualizadaException() {
-        super("O registro foi alterado desde a última leitura. Recarregue e tente novamente.");
+        super("O registro foi alterado desde a última leitura. Confira a versão atual e tente novamente.");
     }
 }

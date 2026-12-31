@@ -24,6 +24,12 @@ export const chavesPacientes = {
 
 export const TAMANHO_PAGINA = 20
 
+/**
+ * Respostas em que o registro pode ter mudado desde a leitura: busca a versão atual para o formulário
+ * compará-la com o que foi digitado. 428 acontece quando outra pessoa criou a anamnese primeiro.
+ */
+const VERSAO_MUDOU = [409, 412, 428]
+
 export const consultaPacientes = (filtros: FiltrosPacientes) =>
   queryOptions({
     queryKey: chavesPacientes.lista(filtros),
@@ -83,8 +89,7 @@ export function useAtualizarPaciente(id: string) {
       return queryClient.invalidateQueries({ queryKey: chavesPacientes.listas() })
     },
     onError: (erro) => {
-      // 412: outra pessoa alterou o cadastro; recarrega para o usuário ver a versão atual.
-      if (ehErroDaApi(erro, 412)) {
+      if (ehErroDaApi(erro, ...VERSAO_MUDOU)) {
         return queryClient.invalidateQueries({ queryKey: chavesPacientes.detalhe(id) })
       }
     },
@@ -113,7 +118,7 @@ export function useGravarAnamnese(pacienteId: string) {
       queryClient.setQueryData(chavesPacientes.anamnese(pacienteId), resposta)
     },
     onError: (erro) => {
-      if (ehErroDaApi(erro, 412)) {
+      if (ehErroDaApi(erro, ...VERSAO_MUDOU)) {
         return queryClient.invalidateQueries({ queryKey: chavesPacientes.anamnese(pacienteId) })
       }
     },

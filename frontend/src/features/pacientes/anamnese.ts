@@ -19,6 +19,24 @@ export const PERGUNTAS: { campo: CampoBooleano; pergunta: string }[] = [
   { campo: 'reacaoAnestesia', pergunta: 'Já teve reação a anestesia?' },
 ]
 
+export const OPCOES = [
+  { valor: 'sim', rotulo: 'Sim' },
+  { valor: 'nao', rotulo: 'Não' },
+  { valor: 'nao_informado', rotulo: 'Não informado' },
+] as const
+
+const ROTULOS_DE_TEXTO = {
+  alergiasDescricao: 'Alérgico a',
+  semanasGestacao: 'Semanas de gestação',
+  medicamentosEmUso: 'Medicamentos em uso',
+  observacoes: 'Observações',
+}
+
+export const ROTULOS_ANAMNESE: Record<string, string> & typeof ROTULOS_DE_TEXTO = {
+  ...Object.fromEntries(PERGUNTAS.map((p) => [p.campo, p.pergunta])),
+  ...ROTULOS_DE_TEXTO,
+}
+
 const resposta = z.enum(['sim', 'nao', 'nao_informado'])
 
 export const esquemaAnamnese = z

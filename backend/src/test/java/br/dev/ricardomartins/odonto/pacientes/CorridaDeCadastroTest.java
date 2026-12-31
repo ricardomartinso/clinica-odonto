@@ -8,6 +8,7 @@ import br.dev.ricardomartins.odonto.Csrf;
 import br.dev.ricardomartins.odonto.TesteDeIntegracao;
 import br.dev.ricardomartins.odonto.acesso.UsuarioAutenticado;
 import br.dev.ricardomartins.odonto.acesso.UsuariosDeTeste;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.util.concurrent.ExecutorService;
@@ -68,7 +69,9 @@ class CorridaDeCadastroTest extends TesteDeIntegracao {
             MvcResult resposta = segundoCadastro.get(10, TimeUnit.SECONDS);
 
             assertThat(resposta.getResponse().getStatus()).isEqualTo(409);
-            assertThat(resposta.getResponse().getContentAsString()).doesNotContain(CPF);
+            assertThat(resposta.getResponse().getContentAsString(StandardCharsets.UTF_8))
+                    .contains("Já existe um paciente cadastrado com este CPF.", "\"campo\":\"cpf\"")
+                    .doesNotContain(CPF);
             assertThat(saida.getAll())
                     .contains("uk_paciente_cpf") // a causa continua identificável
                     .doesNotContain(CPF);

@@ -9,6 +9,11 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.util.Locale;
 import java.util.UUID;
+import java.util.function.Supplier;
+import org.hibernate.exception.ConstraintViolationException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -20,6 +25,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional
 public class PacienteService {
 
+    private static final Logger log = LoggerFactory.getLogger(PacienteService.class);
+    private static final String INDICE_UNICO_CPF = "uk_paciente_cpf";
     private static final Sort ORDEM_ALFABETICA = Sort.by("nome", "id");
 
     private final PacienteRepository pacientes;
@@ -34,7 +41,7 @@ public class PacienteService {
         if (dados.cpf() != null && pacientes.existsByCpf(new Cpf(dados.cpf()))) {
             throw cpfDuplicado();
         }
-        Paciente paciente = pacientes.saveAndFlush(Paciente.cadastrar(dados, hoje()));
+        Paciente paciente = gravando(() -> pacientes.saveAndFlush(Paciente.cadastrar(dados, hoje())));
         return PacienteResponse.de(paciente);
     }
 
@@ -65,8 +72,7 @@ public class PacienteService {
         }
         paciente.atualizar(dados, hoje());
         // flush para que versão e data de atualização da resposta já reflitam esta alteração
-        pacientes.flush();
-        return PacienteResponse.de(paciente);
+        return PacienteResponse.de(gravando(() -> pacientes.saveAndFlush(paciente)));
     }
 
     public void inativar(UUID id) {
@@ -86,8 +92,23 @@ public class PacienteService {
         return LocalDate.now(clock);
     }
 
+    /** Em cadastros simultâneos a conferência prévia não basta: quem barra o CPF repetido é o índice único. */
+    private static Paciente gravando(Supplier<Paciente> gravacao) {
+        try {
+            return gravacao.get();
+        } catch (DataIntegrityViolationException ex) {
+            if (ex.getCause() instanceof ConstraintViolationException cve
+                    && INDICE_UNICO_CPF.equals(cve.getConstraintName())) {
+                // sem a exceção: a mensagem do Postgres contém o CPF
+                log.info("CPF repetido em cadastros simultâneos (constraint: {})", INDICE_UNICO_CPF);
+                throw cpfDuplicado();
+            }
+            throw ex;
+        }
+    }
+
     private static ConflitoException cpfDuplicado() {
-        return new ConflitoException("Já existe um paciente cadastrado com este CPF.");
+        return new ConflitoException("cpf", "Já existe um paciente cadastrado com este CPF.");
     }
 
     /** Mesma normalização da coluna nome_busca; curingas digitados pelo usuário são tratados como texto. */
